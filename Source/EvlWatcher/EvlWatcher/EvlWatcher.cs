@@ -276,10 +276,13 @@ namespace EvlWatcher
 
             lock (_syncObject)
             {
-                var details = _serviceconfiguration.PermanentBanDetails.ToList();
-                return _serviceconfiguration.BlacklistAddresses
-                    .Select(ip => BanMapper.ToDto(details.FirstOrDefault(d => ip.Equals(d.Address)) ?? new BanInfo { Address = ip }))
-                    .ToArray();
+                var details = new Dictionary<IPAddress, BanInfo>();
+                foreach (BanInfo d in _serviceconfiguration.PermanentBanDetails)
+                    details[d.Address] = d;
+                var result = new List<BannedAddressDTO>();
+                foreach (IPAddress ip in _serviceconfiguration.BlacklistAddresses.ToList())
+                    result.Add(BanMapper.ToDto(details.TryGetValue(ip, out BanInfo found) ? found : new BanInfo { Address = ip }));
+                return result.ToArray();
             }
         }
 
@@ -314,10 +317,12 @@ namespace EvlWatcher
                 current = BanMapper.Merge(SnapshotLogTasks().OfType<IPBlockingLogTask>().SelectMany(t => t.GetBanDetails()));
             }
 
+            var currentByAddress = current.ToDictionary(b => b.Address);
             var result = new List<BanInfo>();
-            foreach (IPAddress address in addresses.Distinct())
+            //whitelisted addresses are never banned, same as in the rule poll
+            foreach (IPAddress address in addresses.Distinct().Where(a => !IsWhiteListed(a)))
             {
-                BanInfo known = current.FirstOrDefault(b => address.Equals(b.Address));
+                currentByAddress.TryGetValue(address, out BanInfo known);
                 if (known == null)
                 {
                     result.Add(BanMapper.ManualBan(address, now));
@@ -369,11 +374,12 @@ namespace EvlWatcher
                 polled.RemoveAll(p => _serviceconfiguration.BlacklistAddresses.Contains(p));
                 polled.RemoveAll(p => IsWhiteListed(p));
 
-                List<BanInfo> details = BanMapper.Merge(SnapshotLogTasks().OfType<IPBlockingLogTask>().SelectMany(t => t.GetBanDetails())
-                    .Where(b => polled.Contains(b.Address)));
+                var polledSet = new HashSet<IPAddress>(polled);
+                var details = BanMapper.Merge(SnapshotLogTasks().OfType<IPBlockingLogTask>().SelectMany(t => t.GetBanDetails())
+                    .Where(b => polledSet.Contains(b.Address))).ToDictionary(d => d.Address);
 
                 //an address polled but without details (e.g. lock just lapsed) is still listed, address only
-                return polled.Select(ip => BanMapper.ToDto(details.FirstOrDefault(d => ip.Equals(d.Address)) ?? new BanInfo { Address = ip })).ToArray();
+                return polled.Select(ip => BanMapper.ToDto(details.TryGetValue(ip, out BanInfo d) ? d : new BanInfo { Address = ip })).ToArray();
             }
         }
 
