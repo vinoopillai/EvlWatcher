@@ -126,7 +126,7 @@
                             <TextBlock Grid.Row="1" Style="{StaticResource HintTextStyle}" Margin="0,4,0,8"
                                        Text="Lifted automatically when the rule's lock time runs out." />
                             <Grid Grid.Row="2">
-                                <ListView SelectedItem="{Binding SelectedTemporaryIP}" IsEnabled="{Binding IsServiceResponding}"
+                                <ListView x:Name="TemporaryList" IsEnabled="{Binding IsServiceResponding}"
                                           ItemsSource="{Binding TemporarilyBannedIPs}" KeyDown="ListViewKeyDown"
                                           AutomationProperties.Name="Temporarily banned IPs" />
                                 <TextBlock Style="{StaticResource EmptyListHintStyle}" Tag="{Binding TemporarilyBannedIPs.Count}"
@@ -137,13 +137,13 @@
                                         Command="{Binding MoveAllTemporaryToPermaCommand}" IsEnabled="{Binding CanAddTemporaryToPerma}"
                                         ToolTip="Move every temporarily banned IP to the permanent ban list" />
                                 <Button DockPanel.Dock="Right" Style="{StaticResource IconButtonStyle}" Tag="{StaticResource UnlockIcon}"
-                                        Command="{Binding MoveTemporaryToWhiteListCommand}" IsEnabled="{Binding IsServiceResponding}"
+                                        Command="{Binding Actions.WhitelistTemporary}" CommandParameter="{Binding SelectedItem, ElementName=TemporaryList}" IsEnabled="{Binding IsServiceResponding}"
                                         ToolTip="Whitelist the selected IP" AutomationProperties.Name="Whitelist the selected IP" />
                                 <Button DockPanel.Dock="Right" Style="{StaticResource IconButtonStyle}" Tag="{StaticResource LockIcon}"
-                                        Command="{Binding MoveTemporaryToPermaCommand}" IsEnabled="{Binding IsServiceResponding}"
+                                        Command="{Binding Actions.BanPermanently}" CommandParameter="{Binding SelectedItem, ElementName=TemporaryList}" IsEnabled="{Binding IsServiceResponding}"
                                         ToolTip="Ban the selected IP permanently" AutomationProperties.Name="Ban the selected IP permanently" />
                                 <Button DockPanel.Dock="Right" Style="{StaticResource IconButtonStyle}" Tag="{StaticResource CancelIcon}"
-                                        Command="{Binding RemoveTemporaryBanCommand}" IsEnabled="{Binding IsServiceResponding}"
+                                        Command="{Binding Actions.LiftTemporaryBan}" CommandParameter="{Binding SelectedItem, ElementName=TemporaryList}" IsEnabled="{Binding IsServiceResponding}"
                                         ToolTip="Lift the temporary ban for the selected IP" AutomationProperties.Name="Lift temporary ban" />
                             </DockPanel>
                         </Grid>
@@ -167,7 +167,7 @@
                             <TextBlock Grid.Row="1" Style="{StaticResource HintTextStyle}" Margin="0,4,0,8"
                                        Text="Never lifted automatically. Stored in config.xml." />
                             <Grid Grid.Row="2">
-                                <ListView SelectedItem="{Binding SelectedPermanentIP}" IsEnabled="{Binding IsServiceResponding}"
+                                <ListView x:Name="PermanentList" IsEnabled="{Binding IsServiceResponding}"
                                           ItemsSource="{Binding PermanentlyBannedIPs}" KeyDown="ListViewKeyDown"
                                           AutomationProperties.Name="Permanently banned IPs" />
                                 <TextBlock Style="{StaticResource EmptyListHintStyle}" Tag="{Binding PermanentlyBannedIPs.Count}" Text="No permanent bans." />
@@ -184,7 +184,7 @@
                                         Command="{Binding AddPermaBanCommand}" IsEnabled="{Binding IsServiceResponding}"
                                         ToolTip="Ban the entered IP permanently" AutomationProperties.Name="Add permanent ban" />
                                 <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" Tag="{StaticResource CancelIcon}"
-                                        Command="{Binding RemovePermaBanCommand}" IsEnabled="{Binding IsServiceResponding}"
+                                        Command="{Binding Actions.RemovePermanentBan}" CommandParameter="{Binding SelectedItem, ElementName=PermanentList}" IsEnabled="{Binding IsServiceResponding}"
                                         ToolTip="Remove the selected IP from the permanent ban list" AutomationProperties.Name="Remove permanent ban" />
                             </Grid>
                         </Grid>
@@ -208,7 +208,7 @@
                             <TextBlock Grid.Row="1" Style="{StaticResource HintTextStyle}" Margin="0,4,0,8"
                                        Text="Matching IPs are never banned. Wildcards allowed, e.g. 192.168.*" />
                             <Grid Grid.Row="2">
-                                <ListView x:Name="WhiteList" SelectionMode="Multiple" SelectedItem="{Binding SelectedWhiteListPattern}"
+                                <ListView x:Name="WhiteList" SelectionMode="Multiple"
                                           IsEnabled="{Binding IsServiceResponding}" ItemsSource="{Binding WhiteListedPatterns}" KeyDown="ListViewKeyDown"
                                           AutomationProperties.Name="Whitelisted IP patterns" />
                                 <TextBlock Style="{StaticResource EmptyListHintStyle}" Tag="{Binding WhiteListedPatterns.Count}" Text="Nothing is whitelisted." />
@@ -225,7 +225,7 @@
                                         Command="{Binding AddWhiteListFilterCommand}" IsEnabled="{Binding IsServiceResponding}"
                                         ToolTip="Add the entered pattern to the whitelist" AutomationProperties.Name="Add to whitelist" />
                                 <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" Tag="{StaticResource CancelIcon}"
-                                        Command="{Binding RemoveWhiteListFilterCommand}" IsEnabled="{Binding IsServiceResponding}"
+                                        Command="{Binding Actions.RemoveWhiteListEntry}" CommandParameter="{Binding SelectedItem, ElementName=WhiteList}" IsEnabled="{Binding IsServiceResponding}"
                                         ToolTip="Remove the selected pattern from the whitelist" AutomationProperties.Name="Remove from whitelist" />
                             </Grid>
                         </Grid>

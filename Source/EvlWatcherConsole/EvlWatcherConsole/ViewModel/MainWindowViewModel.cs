@@ -62,6 +62,7 @@ namespace EvlWatcherConsole.ViewModel
             IpSearch = new IpListSearch(TemporarilyBannedIPs, PermanentlyBannedIPs, WhiteListedPatterns);
             _model = new EvlWatcherModel();
             _ruleClient = _model;
+            Actions = new BanListActions(_model, () => IsServiceResponding);
             Rules = new RulesViewModel(_ruleClient);
             CountryData = new CountryDataViewModel(_ruleClient);
             Analyzer = new AnalyzerViewModel(_model, new Analysis.EventLogSource(), new View.MessageBoxConfirmer(),
@@ -230,27 +231,14 @@ namespace EvlWatcherConsole.ViewModel
 
         private void UpdateIPLists()
         {
-            var currentlyBannedIPs = _model.GetTemporarilyBannedIPs();
+            List<BannedAddressRow> temporary = _model.GetTemporaryBans().Select(d => BannedAddressRow.FromDto(d, false)).ToList();
+            List<BannedAddressRow> permanent = _model.GetPermanentBans().Select(d => BannedAddressRow.FromDto(d, true)).ToList();
 
-            List<IPAddress> toAdd = currentlyBannedIPs.Where(IP => !TemporarilyBannedIPs.Contains(IP)).ToList();
-            List<IPAddress> toRemove = TemporarilyBannedIPs.Where(IP => !currentlyBannedIPs.Contains(IP)).ToList();
-
-            foreach (IPAddress i in toAdd)
-                Application.Current.Dispatcher.Invoke(new Action(() => TemporarilyBannedIPs.Add(i)));
-
-            foreach (IPAddress i in toRemove)
-                Application.Current.Dispatcher.Invoke(new Action(() => TemporarilyBannedIPs.Remove(i)));
-
-            var permanentlyBannedIPs = _model.GetPermanentlyBannedIPs();
-
-            toAdd = permanentlyBannedIPs.Where(IP => !PermanentlyBannedIPs.Contains(IP)).ToList();
-            toRemove = PermanentlyBannedIPs.Where(IP => !permanentlyBannedIPs.Contains(IP)).ToList();
-
-            foreach (IPAddress i in toAdd)
-                Application.Current.Dispatcher.Invoke(new Action(() => PermanentlyBannedIPs.Add(i)));
-
-            foreach (IPAddress i in toRemove)
-                Application.Current.Dispatcher.Invoke(new Action(() => PermanentlyBannedIPs.Remove(i)));
+            Application.Current.Dispatcher.Invoke(new Action(() =>
+            {
+                BannedAddressRow.Sync(TemporarilyBannedIPs, temporary);
+                BannedAddressRow.Sync(PermanentlyBannedIPs, permanent);
+            }));
         }
 
         #endregion
@@ -448,18 +436,11 @@ namespace EvlWatcherConsole.ViewModel
             IsInGlobalEditMode = false;
         }
 
-        public ICommand MoveTemporaryToPermaCommand
-        {
-            get
-            {
-                return new RelayCommand(p => { _model.AddPermanentIPBan(SelectedTemporaryIP); }, p => { return SelectedTemporaryIP != null; });
-            }
-        }
         public ICommand MoveAllTemporaryToPermaCommand
         {
             get
             {
-                return new RelayCommand(p => { _model.AddPermanentIPBans(TemporarilyBannedIPs.ToArray()); }, p => { return CanAddTemporaryToPerma; });
+                return new RelayCommand(p => { _model.AddPermanentIPBans(TemporarilyBannedIPs.Select(r => r.Address).ToArray()); }, p => { return CanAddTemporaryToPerma; });
             }
         }
 
@@ -504,19 +485,6 @@ namespace EvlWatcherConsole.ViewModel
         }
 
 
-        public ICommand MoveTemporaryToWhiteListCommand
-        {
-            get
-            {
-                return new RelayCommand(p => { _model.AddWhiteListEntry(SelectedTemporaryIP.ToString()); }, p => { return SelectedTemporaryIP != null; });
-            }
-        }
-
-        public IPAddress SelectedTemporaryIP
-        {
-            get;
-            set;
-        }
 
         public SeverityLevelDTO SelectedConsoleLevel
         {
@@ -531,18 +499,6 @@ namespace EvlWatcherConsole.ViewModel
             }
         }
 
-        public IPAddress SelectedPermanentIP
-        {
-            get;
-            set;
-        }
-
-        public string SelectedWhiteListPattern
-        {
-            get;
-            set;
-        }
-
 
         public IList<string> AvailableTaskNames
         {
@@ -554,30 +510,12 @@ namespace EvlWatcherConsole.ViewModel
             }
         }
 
-        
-        public ICommand RemoveTemporaryBanCommand
-        {
-            get
-            {
-                return new RelayCommand(p =>
-                { _model.RemoveTemporaryBan(SelectedTemporaryIP); }, p => SelectedTemporaryIP != null && IsServiceResponding );
-            }
-        }
-
         public ICommand AddPermaBanCommand
         {
             get
             {
                 return new RelayCommand(p =>
                    { _model.AddPermanentIPBan(IPAddress.Parse(PermaBanIPString)); PermaBanIPString = ""; }, p => { return IPAddress.TryParse(PermaBanIPString, out IPAddress dummy) && IsServiceResponding; });
-            }
-        }
-
-        public ICommand RemovePermaBanCommand
-        {
-            get
-            {
-                return new RelayCommand(p => _model.RemovePermanentIPBan(SelectedPermanentIP), p => { return SelectedPermanentIP != null && IsServiceResponding; });
             }
         }
 
@@ -600,14 +538,6 @@ namespace EvlWatcherConsole.ViewModel
             get
             {
                 return new RelayCommand(p => { _model.AddWhiteListEntry(WhiteListFilter); WhiteListFilter = ""; }, p => { return IsServiceResponding; });
-            }
-        }
-
-        public ICommand RemoveWhiteListFilterCommand
-        {
-            get
-            {
-                return new RelayCommand(p => { _model.RemoveWhiteListEntry(SelectedWhiteListPattern); }, p => { return SelectedWhiteListPattern != null && IsServiceResponding; });
             }
         }
 
@@ -640,9 +570,12 @@ namespace EvlWatcherConsole.ViewModel
             }
         }
 
-        public ObservableCollection<IPAddress> TemporarilyBannedIPs { get; } = new ObservableCollection<IPAddress>();
-        public ObservableCollection<IPAddress> PermanentlyBannedIPs { get; } = new ObservableCollection<IPAddress>();
+        public ObservableCollection<BannedAddressRow> TemporarilyBannedIPs { get; } = new ObservableCollection<BannedAddressRow>();
+        public ObservableCollection<BannedAddressRow> PermanentlyBannedIPs { get; } = new ObservableCollection<BannedAddressRow>();
         public ObservableCollection<string> WhiteListedPatterns { get; } = new ObservableCollection<string>();
+
+        /// <summary>The row buttons of the ban lists and the whitelist.</summary>
+        public BanListActions Actions { get; }
 
         /// <summary>The search box above the three lists on the Bans &amp; Whitelist tab.</summary>
         public IpListSearch IpSearch { get; }

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Net;
+using EvlWatcher.WCF.DTO;
 using System.Windows.Data;
 using EvlWatcherConsole.ViewModel;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -21,6 +22,23 @@ namespace EvlWatcherConsole.Tests
             Assert.IsTrue(IpListSearch.Matches(IPAddress.Parse("2001:db8::1"), " DB8 "));
             Assert.IsTrue(IpListSearch.Matches("192.168.*", "168"));
             Assert.IsFalse(IpListSearch.Matches(IPAddress.Parse("203.0.113.7"), "10.0"));
+        }
+
+        [TestMethod]
+        public void FiltersBanRowsByPartialAddressAndByRuleName()
+        {
+            var rows = new ObservableCollection<BannedAddressRow>
+            {
+                BannedAddressRow.FromDto(new BannedAddressDTO { Address = "203.0.113.7", Rules = "RdpCore131" }, false),
+                BannedAddressRow.FromDto(new BannedAddressDTO { Address = "198.51.100.4", Rules = "SqlBruters" }, false)
+            };
+            var search = new IpListSearch(rows);
+
+            search.Text = "113.";
+            CollectionAssert.AreEqual(new object[] { rows[0] }, Visible(rows));
+
+            search.Text = "sqlbru";
+            CollectionAssert.AreEqual(new object[] { rows[1] }, Visible(rows));
         }
 
         [TestMethod]
