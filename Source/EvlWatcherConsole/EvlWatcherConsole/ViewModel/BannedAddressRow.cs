@@ -107,6 +107,8 @@ namespace EvlWatcherConsole.ViewModel
             foreach (BannedAddressRow row in target)
             {
                 row.UpdateFrom(freshByAddress[row.Address]);
+                // "HH:mm" vs the full date depends on the current day, so re-evaluate it on every refresh
+                row.Notify(nameof(BannedUntilText));
                 existing.Add(row.Address);
             }
 

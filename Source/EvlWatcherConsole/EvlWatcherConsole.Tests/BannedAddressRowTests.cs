@@ -81,6 +81,19 @@ namespace EvlWatcherConsole.Tests
         }
 
         [TestMethod]
+        public void SyncRenotifiesUntilText()
+        {
+            var a = Row("203.0.113.1", 1);
+            var target = new ObservableCollection<BannedAddressRow> { a };
+            var changed = new System.Collections.Generic.List<string>();
+            a.PropertyChanged += (s, e) => changed.Add(e.PropertyName);
+
+            BannedAddressRow.Sync(target, new[] { Row("203.0.113.1", 1) });
+
+            CollectionAssert.Contains(changed, nameof(BannedAddressRow.BannedUntilText));
+        }
+
+        [TestMethod]
         public void RowToStringIsAddress()
         {
             Assert.AreEqual("203.0.113.7", Row("203.0.113.7", null).ToString());
