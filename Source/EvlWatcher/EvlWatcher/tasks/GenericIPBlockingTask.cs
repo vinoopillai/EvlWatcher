@@ -35,7 +35,8 @@ namespace EvlWatcher.Tasks
                 EventPath = configuration.EventPath.Split(new char[] { ',' }, StringSplitOptions.RemoveEmptyEntries),
                 Boosters = configuration.RegexBoosters.ToList(),
                 Regex = new Regex(configuration.Regex, RegexOptions.Compiled),
-                Active = configuration.Active
+                Active = configuration.Active,
+                SkipLoggedInAddresses = configuration.SkipLoggedInAddresses
             };
 
             return t;

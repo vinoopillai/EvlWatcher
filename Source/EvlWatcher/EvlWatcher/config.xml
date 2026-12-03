@@ -64,6 +64,8 @@
 			<Regex>
 				(\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b)
 			</Regex>
+			<!-- true = addresses that logged in over RDP in the last 24 hours are not counted by this rule -->
+			<SkipLoggedInAddresses>false</SkipLoggedInAddresses>
 		</Task>
 		<Task Name="BlockRDPBrutersBySecurity4625" Active="true">
 
@@ -119,6 +121,8 @@
 				&lt;Data Name=.IpAddress.&gt;(\d*.\d*.\d*.\d*)
 			</Regex>
 
+			<!-- true = addresses that logged in over RDP in the last 24 hours are not counted by this rule -->
+			<SkipLoggedInAddresses>false</SkipLoggedInAddresses>
 		</Task>
 		<Task Name="BlockRDPBrutersByRdpCore140" Active="true">
 
@@ -174,12 +178,14 @@
 			<Regex>
 				.*.*EventID.140.*&lt;Data Name=.IPString.&gt;(\d*.\d*.\d*.\d*).*&lt;\/Data&gt;
 			</Regex>
+			<!-- true = addresses that logged in over RDP in the last 24 hours are not counted by this rule -->
+			<SkipLoggedInAddresses>false</SkipLoggedInAddresses>
 		</Task>
 		<Task Name="BlockRDPBrutersByRdpCore131" Active="true">
 
 			<!-- the description ..-->
 			<Description>
-				This rule checks the RdpCoreTS/Operational Log for any opening connections. It is not perfect, as it will count failed AND successful connections, but this works ok in normal day life
+				This rule checks the RdpCoreTS/Operational Log for any opening connections. It is not perfect, as it will count failed AND successful connections, but this works ok in normal day life. Addresses that logged in over RDP in the last 24 hours are no longer counted.
 				This is necessary because login attempts with an existing user are NOT logged in the 140 event by Microsoft for some reasons.
 			</Description>
 
@@ -230,11 +236,13 @@
 				.*.*EventID.131.*&lt;Data Name=.ClientIP.&gt;(\d*.\d*.\d*.\d*).*&lt;\/Data&gt;
 			</Regex>
 
+			<!-- true = addresses that logged in over RDP in the last 24 hours are not counted by this rule -->
+			<SkipLoggedInAddresses>true</SkipLoggedInAddresses>
 		</Task>
 		<Task Name="BlockRDPBrutersByRdpCore131_IPV6" Active="true">
 			<!-- the description ..-->
 			<Description>
-				This rule checks the RdpCoreTS/Operational Log for any opening connections. It is not perfect, as it will count failed AND successful connections, but this works ok in normal day life
+				This rule checks the RdpCoreTS/Operational Log for any opening connections. It is not perfect, as it will count failed AND successful connections, but this works ok in normal day life. Addresses that logged in over RDP in the last 24 hours are no longer counted.
 				This is necessary because login attempts with an existing user are NOT logged in the 140 event by Microsoft for some reasons.
 			</Description>
 			<!-- this is the time a temporary ban is issued for, in seconds-->
@@ -278,6 +286,8 @@
 			<Regex>
 				([a-f0-9]{1,4}(?::[a-f0-9]{1,4}){7}|::|:(?::[a-f0-9]{1,4}){1,6}|[a-f0-9]{1,4}:(?::[a-f0-9]{1,4}){1,5}|(?:[a-f0-9]{1,4}:){2}(?::[a-f0-9]{1,4}){1,4}|(?:[a-f0-9]{1,4}:){3}(?::[a-f0-9]{1,4}){1,3}|(?:[[a-f0-9]{1,4}:){4}(?::[a-f0-9]{1,4}){1,2}|(?:[a-f0-9]{1,4}:){5}:[a-f0-9]{1,4}|(?:[a-f0-9]{1,4}:){1,6}:)
 			</Regex>
+			<!-- true = addresses that logged in over RDP in the last 24 hours are not counted by this rule -->
+			<SkipLoggedInAddresses>true</SkipLoggedInAddresses>
 		</Task>
 
 		<Task Name="MariaDB" Active="true">
@@ -323,6 +333,8 @@
 			<Regex>
 				&lt;Data&gt;Access denied for user 'root'@'(\d*.\d*.\d*.\d*)
 			</Regex>
+			<!-- true = addresses that logged in over RDP in the last 24 hours are not counted by this rule -->
+			<SkipLoggedInAddresses>false</SkipLoggedInAddresses>
 		</Task>
 		<Task Name="BlockSSHBrutersByOpenSsh" Active="true">
 			<!-- the description ..-->
@@ -368,6 +380,8 @@
 			<Regex>
 				(\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b)
 			</Regex>
+			<!-- true = addresses that logged in over RDP in the last 24 hours are not counted by this rule -->
+			<SkipLoggedInAddresses>false</SkipLoggedInAddresses>
 		</Task>
 		<Task Name="BlockSMTPAuthExchangeFrontend" Active="true">
 
@@ -424,6 +438,8 @@
 				&lt;Data&gt;(\d*.\d*.\d*.\d*)&lt;/Data&gt;
 			</Regex>
 
+			<!-- true = addresses that logged in over RDP in the last 24 hours are not counted by this rule -->
+			<SkipLoggedInAddresses>false</SkipLoggedInAddresses>
 		</Task>
 		<Task Name="BlockMSSQLBruteforce" Active="true">
 			<!-- the description ..-->
@@ -471,6 +487,8 @@
 			<Regex>
 				\[CLIENT: ([0-9A-Fa-f:.]+)\]
 			</Regex>
+			<!-- true = addresses that logged in over RDP in the last 24 hours are not counted by this rule -->
+			<SkipLoggedInAddresses>false</SkipLoggedInAddresses>
 		</Task>
 		<Task Name="BlockVPNBrutersBySecurity6273" Active="true">
 			<!-- the description ..-->
@@ -516,6 +534,8 @@
 			<Regex>
 				&lt;Data Name=.CallingStationID.&gt;(\d*.\d*.\d*.\d*)
 			</Regex>
+			<!-- true = addresses that logged in over RDP in the last 24 hours are not counted by this rule -->
+			<SkipLoggedInAddresses>false</SkipLoggedInAddresses>
 		</Task>
 		<Task Name="BlockRDWEBBruteAttacksPOST" Active="true">
 			<Description>
@@ -545,6 +565,8 @@
 			<Regex>
 				&lt;Data Name=.c-ip.&gt;(\d*.\d*.\d*.\d*)&lt;\/Data&gt;.*&lt;Data Name=.cs-method.&gt;POST&lt;\/Data&gt;.*&lt;Data Name=.cs-uri-stem.&gt;\/RDWeb\/Pages\/.....\/login\.aspx&lt;\/Data&gt;.*&lt;Data Name=.sc-status.&gt;200&lt;\/Data&gt;.*&lt;Data Name=.sc-win32-status.&gt;0&lt;\/Data&gt;.*&lt;Data Name=.sc-substatus.&gt;0&lt;\/Data&gt;
 			</Regex>
+			<!-- true = addresses that logged in over RDP in the last 24 hours are not counted by this rule -->
+			<SkipLoggedInAddresses>false</SkipLoggedInAddresses>
 		</Task>
 		<Task Name="BlockRDWEBBruteAttacksGET" Active="true">
 			<Description>
@@ -574,6 +596,8 @@
 			<Regex>
 				&lt;Data Name=.c-ip.&gt;(\d*.\d*.\d*.\d*)&lt;\/Data&gt;.*&lt;Data Name=.cs-method.&gt;GET&lt;\/Data&gt;.*&lt;Data Name=.cs-uri-stem.&gt;\/RDWeb\/Pages\/.....\/login\.aspx&lt;\/Data&gt;.*&lt;Data Name=.sc-status.&gt;200&lt;\/Data&gt;.*&lt;Data Name=.sc-win32-status.&gt;0&lt;\/Data&gt;.*&lt;Data Name=.sc-substatus.&gt;0&lt;\/Data&gt;
 			</Regex>
+			<!-- true = addresses that logged in over RDP in the last 24 hours are not counted by this rule -->
+			<SkipLoggedInAddresses>false</SkipLoggedInAddresses>
 		</Task>
 	</Tasks>
 </Config>

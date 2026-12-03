@@ -32,7 +32,8 @@ namespace EvlWatcher.Config
                 MissingEventLogs = paths.Where(p => !eventLogExists(p)).ToList(),
                 RegexBoosters = c.RegexBoosters.ToList(),
                 Regex = c.Regex,
-                AllowedCountries = (c.AllowedCountries ?? new List<string>()).ToList()
+                AllowedCountries = (c.AllowedCountries ?? new List<string>()).ToList(),
+                SkipLoggedInAddresses = c.SkipLoggedInAddresses
             };
         }
 
@@ -53,6 +54,9 @@ namespace EvlWatcher.Config
             // null = sent by an older console that doesn't know the field: keep the rule's current countries
             if (dto.AllowedCountries != null)
                 target.SetAllowedCountries(XmlTaskConfig.NormalizeCountries(dto.AllowedCountries));
+            // null = sent by an older console that doesn't know the field: keep the rule's current value
+            if (dto.SkipLoggedInAddresses.HasValue)
+                target.SkipLoggedInAddresses = dto.SkipLoggedInAddresses.Value;
             // Active goes last: a rule that fails midway must never end up enabled but half-written.
             target.Active = dto.Active;
         }
