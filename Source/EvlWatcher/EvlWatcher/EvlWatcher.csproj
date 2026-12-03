@@ -85,6 +85,7 @@
     <Compile Include="Tasks\DefaultGenericTaskFactory.cs" />
     <Compile Include="Tasks\GenericIPBlockingTask.cs" />
     <Compile Include="Tasks\SuccessfulLogonParser.cs" />
+    <Compile Include="Tasks\SuccessfulLogonReader.cs" />
     <Compile Include="SystemApi\FirewallAPI.cs">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Compile>

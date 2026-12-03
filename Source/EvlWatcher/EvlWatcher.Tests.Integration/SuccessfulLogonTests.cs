@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Diagnostics.Eventing.Reader;
 using EvlWatcher.DTOs;
 using EvlWatcher.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -92,6 +93,56 @@ namespace EvlWatcher.Tests.Integration
             Dictionary<IPAddress, DateTime> r = SuccessfulLogonParser.Collect(events);
             Assert.AreEqual(2, r.Count);
             Assert.AreEqual(t.AddMinutes(5), r[IPAddress.Parse(Ip)]);
+        }
+
+        [TestMethod]
+        public void BuildQueryFor24Hours()
+        {
+            Assert.AreEqual(
+                "*[System[EventID=4624 and TimeCreated[timediff(@SystemTime) <= 86400000]] and EventData[Data[@Name='LogonType']='10' or Data[@Name='LogonType']='7']]",
+                SuccessfulLogonReader.BuildQuery(TimeSpan.FromHours(24)));
+        }
+
+        [TestMethod]
+        public void ReaderReturnsEmptyOnMissingLog()
+        {
+            var logger = new TestLogger();
+            var reader = new SuccessfulLogonReader(logger, q => throw new EventLogNotFoundException("Security"));
+            Assert.AreEqual(0, reader.Read().Count);
+            Assert.AreEqual(0, reader.Read().Count);
+            Assert.AreEqual(1, logger.Messages.Count(m => m.StartsWith("Warning")));
+        }
+
+        [TestMethod]
+        public void ReaderCatchesExceptionsThrownWhileEnumerating()
+        {
+            var logger = new TestLogger();
+            var reader = new SuccessfulLogonReader(logger, q => ThrowingAfterOne());
+            Assert.AreEqual(0, reader.Read().Count);
+            Assert.AreEqual(1, logger.Messages.Count(m => m.StartsWith("Warning")));
+        }
+
+        private static IEnumerable<ExtractedEventRecord> ThrowingAfterOne()
+        {
+            yield return new ExtractedEventRecord { TimeCreated = DateTime.Now, Xml = LogonSamples.Logon4624(Ip, 10) };
+            throw new UnauthorizedAccessException();
+        }
+
+        [TestMethod]
+        public void ReaderCollectsFromFunc()
+        {
+            string? usedQuery = null;
+            var reader = new SuccessfulLogonReader(new TestLogger(), q =>
+            {
+                usedQuery = q;
+                return new[]
+                {
+                    new ExtractedEventRecord { TimeCreated = DateTime.Now, Xml = LogonSamples.Logon4624(Ip, 10) },
+                    new ExtractedEventRecord { TimeCreated = DateTime.Now, Xml = LogonSamples.Logon4624("203.0.113.9", 7) },
+                };
+            });
+            Assert.AreEqual(2, reader.Read().Count);
+            Assert.AreEqual(SuccessfulLogonReader.BuildQuery(SuccessfulLogonReader.Lookback), usedQuery);
         }
     }
 }
