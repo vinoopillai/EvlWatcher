@@ -270,13 +270,16 @@ namespace EvlWatcher
             RequestReload();
         }
 
-        public string[] GetPermanentlyBannedIPs()
+        public BannedAddressDTO[] GetPermanentlyBannedIPs()
         {
             EnsureClientPrivileges();
 
             lock (_syncObject)
             {
-                return _serviceconfiguration.BlacklistAddresses.Select(ip => ip.ToString()).ToArray();
+                var details = _serviceconfiguration.PermanentBanDetails.ToList();
+                return _serviceconfiguration.BlacklistAddresses
+                    .Select(ip => BanMapper.ToDto(details.FirstOrDefault(d => ip.Equals(d.Address)) ?? new BanInfo { Address = ip }))
+                    .ToArray();
             }
         }
 
@@ -296,7 +299,37 @@ namespace EvlWatcher
         {
             EnsureClientPrivileges();
 
-            SetPermanentBanInternal(new IPAddress[] { IPAddress.Parse(address) });
+            SetPermanentBanInternal(ManualPermanentBans(new IPAddress[] { IPAddress.Parse(address) }));
+        }
+
+        /// <summary>
+        /// details for bans requested over WCF: what the rules currently know about the address (starting now, no end), or a manual ban
+        /// </summary>
+        private List<BanInfo> ManualPermanentBans(IEnumerable<IPAddress> addresses)
+        {
+            DateTime now = DateTime.Now;
+            List<BanInfo> current;
+            lock (_syncObject)
+            {
+                current = BanMapper.Merge(SnapshotLogTasks().OfType<IPBlockingLogTask>().SelectMany(t => t.GetBanDetails()));
+            }
+
+            var result = new List<BanInfo>();
+            foreach (IPAddress address in addresses.Distinct())
+            {
+                BanInfo known = current.FirstOrDefault(b => address.Equals(b.Address));
+                if (known == null)
+                {
+                    result.Add(BanMapper.ManualBan(address, now));
+                }
+                else
+                {
+                    known.BannedAt = now;
+                    known.Until = null;
+                    result.Add(known);
+                }
+            }
+            return result;
         }
 
         public void ClearPermanentBan(string address)
@@ -326,18 +359,21 @@ namespace EvlWatcher
             PushBanList();
         }
 
-        public string[] GetTemporarilyBannedIPs()
+        public BannedAddressDTO[] GetTemporarilyBannedIPs()
         {
             EnsureClientPrivileges();
 
             lock (_syncObject)
             {
-                List<IPAddress> result = new List<IPAddress>(_lastPolledTempBans);
+                List<IPAddress> polled = new List<IPAddress>(_lastPolledTempBans);
+                polled.RemoveAll(p => _serviceconfiguration.BlacklistAddresses.Contains(p));
+                polled.RemoveAll(p => IsWhiteListed(p));
 
-                result.RemoveAll(p => _serviceconfiguration.BlacklistAddresses.Contains(p));
-                result.RemoveAll(p => IsWhiteListed(p));
+                List<BanInfo> details = BanMapper.Merge(SnapshotLogTasks().OfType<IPBlockingLogTask>().SelectMany(t => t.GetBanDetails())
+                    .Where(b => polled.Contains(b.Address)));
 
-                return result.Select(ip => ip.ToString()).ToArray();
+                //an address polled but without details (e.g. lock just lapsed) is still listed, address only
+                return polled.Select(ip => BanMapper.ToDto(details.FirstOrDefault(d => ip.Equals(d.Address)) ?? new BanInfo { Address = ip })).ToArray();
             }
         }
 
@@ -857,7 +893,7 @@ namespace EvlWatcher
                             }
 
                             List<IPAddress> polledTempBansOfThisCycle = new List<IPAddress>();
-                            List<IPAddress> polledPermaBansOfThisCycle = new List<IPAddress>();
+                            List<BanInfo> polledPermaBansOfThisCycle = new List<BanInfo>();
 
                             //let the tasks poll which ips they want to have blocked / or permanently banned
                             foreach (LogTask t in SnapshotLogTasks())
@@ -865,18 +901,19 @@ namespace EvlWatcher
                                 if (t is IPBlockingLogTask ipTask)
                                 {
                                     List<IPAddress> polledTempBansOfThisTask = ipTask.GetTempBanVictims();
-                                    List<IPAddress> polledPermaBansOfThisTask = ipTask.GetPermaBanVictims();
+                                    List<BanInfo> polledPermaBansOfThisTask = ipTask.GetPermaBanVictimsWithDetails();
 
-                                    _logger.Dump($"Polled {t.Name} and got {polledTempBansOfThisTask.Where(p => !IsWhiteListed(p)).Count()} temporary and {polledPermaBansOfThisTask.Where(p => !IsWhiteListed(p)).Count()} permanent ban(s)", SeverityLevel.Verbose);
+                                    _logger.Dump($"Polled {t.Name} and got {polledTempBansOfThisTask.Where(p => !IsWhiteListed(p)).Count()} temporary and {polledPermaBansOfThisTask.Where(p => !IsWhiteListed(p.Address)).Count()} permanent ban(s)", SeverityLevel.Verbose);
 
-                                    polledPermaBansOfThisCycle.AddRange(polledPermaBansOfThisTask.Where(ip => !polledPermaBansOfThisCycle.Contains(ip)).ToList());
+                                    polledPermaBansOfThisCycle.AddRange(polledPermaBansOfThisTask);
                                     polledTempBansOfThisCycle.AddRange(polledTempBansOfThisTask.Where(ip => !polledTempBansOfThisCycle.Contains(ip)).ToList());
                                 }
                             }
 
                             _logger.Dump($"\r\n-----Cycle complete, sleeping {_serviceconfiguration.EventLogInterval} s......\r\n", SeverityLevel.Debug);
 
-                            SetPermanentBanInternal(polledPermaBansOfThisCycle.Where(p => !IsWhiteListed(p)).ToArray(), pushBanList: false);
+                            //one entry per address, even when several rules made it permanent in this cycle
+                            SetPermanentBanInternal(BanMapper.Merge(polledPermaBansOfThisCycle).Where(p => !IsWhiteListed(p.Address)), pushBanList: false);
                             _lastPolledTempBans = polledTempBansOfThisCycle;
                             
                             PushBanList();
@@ -915,10 +952,10 @@ namespace EvlWatcher
             }
         }
 
-        private void SetPermanentBanInternal(IPAddress[] addressList, bool pushBanList=true)
+        private void SetPermanentBanInternal(IEnumerable<BanInfo> bans, bool pushBanList=true)
         {
-            foreach (IPAddress address in addressList)
-                _serviceconfiguration.AddBlackListAddress(address);
+            foreach (BanInfo ban in bans)
+                _serviceconfiguration.AddBlackListAddress(ban.Address, ban);
 
             if (pushBanList)
                 PushBanList();
@@ -994,7 +1031,7 @@ namespace EvlWatcher
         {
             EnsureClientPrivileges();
 
-            SetPermanentBanInternal(addresses.Select(IPAddress.Parse).ToArray());
+            SetPermanentBanInternal(ManualPermanentBans(addresses.Select(IPAddress.Parse).ToArray()));
         }
 
         #endregion

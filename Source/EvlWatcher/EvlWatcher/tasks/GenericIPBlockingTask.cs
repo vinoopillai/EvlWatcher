@@ -193,7 +193,7 @@ namespace EvlWatcher.Tasks
                             Attempts = _attemptCount.TryGetValue(kvp.Key, out int attempts) ? attempts : (int?)null,
                             Rules = Name
                         });
-                        _logger.Dump($"Permanently banned {kvp.Value} (strike count was over {PermaBanCount}) ", SeverityLevel.Info);
+                        _logger.Dump($"Permanently banned {kvp.Key} (strike count {kvp.Value} reached {PermaBanCount}) ", SeverityLevel.Info);
                     }
                     foreach (BanInfo ban in permaList)
                     {

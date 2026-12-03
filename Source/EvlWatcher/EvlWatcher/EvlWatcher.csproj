@@ -64,6 +64,7 @@
     <StartupObject>EvlWatcher.EvlWatcher</StartupObject>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="Config\BanMapper.cs" />
     <Compile Include="Config\ConfigFile.cs" />
     <Compile Include="Config\IPersistentServiceConfiguration.cs" />
     <Compile Include="Config\IPersistentTaskConfiguration.cs" />
