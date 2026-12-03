@@ -1,0 +1,10 @@
+### 2026-12 release of v3.5.0
+- fix: RDP users who are logged in are no longer banned. Failed logon events from a user who just logged on successfully (RDP logon type 7 or 10, last 24 hours)
+  no longer count towards a ban. New rule option "skip addresses that are logged in" on the Rules tab. It is on for the two RdpCore131 rules.
+- existing installs get this for the RdpCore131 rules automatically: the setting defaults to on for them when config.xml doesn't mention it. Other rules stay as they were.
+- please check the permanent ban list for addresses of your own users that the old behaviour banned, and unban them.
+- Bans & Whitelist tab: bans now show details (rule, time, strike) and each row has its own buttons. Temporary bans are on top, permanent bans and the whitelist side by side below.
+  Permanent bans from before 3.5 show "unknown" details.
+- IMPORTANT: console and service must both be 3.5. An older console can't read the new ban lists, and a 3.5 console can't read an older service's. Update both (the installer does).
+- installer unsigned
+- everything else as in v3.4.0 (search, status bar), v3.3.0 (country filter), v3.2.0 (Analyzer tab) and v3.1.0 (Windows 8.1 / Server 2012 or later with .NET Framework 4.7.2).
