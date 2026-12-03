@@ -120,6 +120,21 @@ namespace EvlWatcher.Tests.Integration
         }
 
         [TestMethod]
+        public void ReAddWithoutDetailsDoesNotReuseOrphan()
+        {
+            WriteConfig(new XElement("x", new XElement("Banlist", "1.1.1.1;"),
+                new XElement("BanDetails",
+                    new XElement("Ban", new XAttribute("Address", "9.9.9.9"), new XAttribute("Strikes", "5"), new XAttribute("Rule", "Old")))));
+            var config = Loaded();
+
+            Assert.IsTrue(config.AddBlackListAddress(IPAddress.Parse("9.9.9.9"), null));
+
+            Assert.IsFalse(config.PermanentBanDetails.Any(b => b.Address.Equals(IPAddress.Parse("9.9.9.9"))));
+            var details = Global().Element("BanDetails");
+            Assert.IsFalse(details != null && details.Elements("Ban").Any(b => b.Attribute("Address")!.Value == "9.9.9.9"));
+        }
+
+        [TestMethod]
         public void MalformedBanDetailIsIgnoredNotFatal()
         {
             WriteConfig(new XElement("x", new XElement("Banlist", "1.1.1.1;"),
