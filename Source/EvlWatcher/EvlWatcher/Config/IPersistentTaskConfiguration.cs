@@ -87,6 +87,12 @@ namespace EvlWatcher.Config
         void SetAllowedCountries(IEnumerable<string> countries);
 
         /// <summary>
+        /// when true, addresses that logged in over RDP in the last 24 hours are not counted by this rule.
+        /// Missing in the XML = true for the RdpCore131 rules, false for all others.
+        /// </summary>
+        bool SkipLoggedInAddresses { get; set; }
+
+        /// <summary>
         /// the regex used to extract an attackers IP address.
         /// </summary>
         string Regex { get; set; }

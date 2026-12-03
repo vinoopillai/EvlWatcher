@@ -15,10 +15,10 @@ namespace EvlWatcher.WCF
         bool GetIsRunning();
         [OperationContract]
         [FaultContract(typeof(ServiceFaultDTO))]
-        string[] GetTemporarilyBannedIPs();
+        BannedAddressDTO[] GetTemporarilyBannedIPs();
         [OperationContract]
         [FaultContract(typeof(ServiceFaultDTO))]
-        string[] GetPermanentlyBannedIPs();
+        BannedAddressDTO[] GetPermanentlyBannedIPs();
         [OperationContract]
         [FaultContract(typeof(ServiceFaultDTO))]
         void SetPermanentBan(string address);

@@ -143,6 +143,50 @@ namespace EvlWatcherConsole.Tests
             Assert.IsTrue(frameIsAccent, "A focused read-only TextBox must show an accent border.");
         }
 
+
+        [TestMethod]
+        public void GridViewRowItemStylePresentsColumns()
+        {
+            bool found = false;
+            WpfApp.Invoke(() =>
+            {
+                var list = new System.Windows.Controls.ListView
+                {
+                    View = new System.Windows.Controls.GridView(),
+                    ItemContainerStyle = (Style)Application.Current.FindResource("GridViewRowItemStyle")
+                };
+                ((System.Windows.Controls.GridView)list.View).Columns.Add(new System.Windows.Controls.GridViewColumn { Header = "A", DisplayMemberBinding = new System.Windows.Data.Binding() });
+                list.Items.Add("row");
+                using (OffscreenWindow.Show(list))
+                {
+                    list.UpdateLayout();
+                    var item = (DependencyObject)list.ItemContainerGenerator.ContainerFromIndex(0);
+                    found = item != null && HasDescendant<System.Windows.Controls.GridViewRowPresenter>(item);
+                }
+            });
+
+            Assert.IsTrue(found, "Rows of a GridView list must contain a GridViewRowPresenter, or no columns render.");
+        }
+
+        private static bool HasDescendant<T>(DependencyObject parent)
+        {
+            int n = System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent);
+            for (int i = 0; i < n; i++)
+            {
+                DependencyObject child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
+                if (child is T || HasDescendant<T>(child))
+                    return true;
+            }
+            return false;
+        }
+
+        [TestMethod]
+        public void BanListsUseGridViewRowStyle()
+        {
+            string xaml = File.ReadAllText(Path.Combine(XamlDir, "View", "MainWindow.xaml"));
+            foreach (string name in new[] { "TemporaryList", "PermanentList", "WhiteList" })
+                StringAssert.Matches(xaml, new Regex(@"x:Name=""" + name + @"""\s+ItemContainerStyle=""\{StaticResource GridViewRowItemStyle\}"""));
+        }
         [TestMethod]
         public void NoFluentOrIconFontReferences()
         {

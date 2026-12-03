@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:EvlWatcherConsole.ViewModel"
         xmlns:view="clr-namespace:EvlWatcherConsole.View"
-        Title="EvlWatcher v3.4.0 Console"
+        Title="EvlWatcher v3.5.0 Console"
         Height="720" Width="1040" MinHeight="600" MinWidth="880"
         Icon="pack://application:,,,/Resources/EvlWatcher.ico"
         Background="{DynamicResource WindowBackgroundBrush}" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
@@ -14,6 +14,13 @@
 
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+        <!-- Smaller icon button for list rows -->
+        <Style x:Key="RowIconButtonStyle" TargetType="Button" BasedOn="{StaticResource IconButtonStyle}">
+            <Setter Property="Width" Value="30" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Margin" Value="0,0,4,0" />
+        </Style>
 
         <!-- "Nothing here yet" overlay on top of an empty list. Bind Tag to the list's Count; shown only when it is 0. -->
         <Style x:Key="EmptyListHintStyle" TargetType="TextBlock" BasedOn="{StaticResource HintTextStyle}">
@@ -100,16 +107,14 @@
                 </Grid>
 
                 <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition />
-                        <ColumnDefinition Width="12" />
-                        <ColumnDefinition />
-                        <ColumnDefinition Width="12" />
-                        <ColumnDefinition />
-                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="2*" MinHeight="150" />
+                        <RowDefinition Height="12" />
+                        <RowDefinition Height="3*" MinHeight="150" />
+                    </Grid.RowDefinitions>
 
                     <!-- Temporary bans -->
-                    <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0">
+                    <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -126,9 +131,43 @@
                             <TextBlock Grid.Row="1" Style="{StaticResource HintTextStyle}" Margin="0,4,0,8"
                                        Text="Lifted automatically when the rule's lock time runs out." />
                             <Grid Grid.Row="2">
-                                <ListView SelectedItem="{Binding SelectedTemporaryIP}" IsEnabled="{Binding IsServiceResponding}"
+                                <ListView x:Name="TemporaryList" ItemContainerStyle="{StaticResource GridViewRowItemStyle}" ScrollViewer.HorizontalScrollBarVisibility="Auto" IsEnabled="{Binding IsServiceResponding}"
                                           ItemsSource="{Binding TemporarilyBannedIPs}" KeyDown="ListViewKeyDown"
-                                          AutomationProperties.Name="Temporarily banned IPs" />
+                                          AutomationProperties.Name="Temporarily banned IPs">
+                                    <ListView.View>
+                                        <GridView>
+                                            <GridViewColumn Header="Address" Width="140" DisplayMemberBinding="{Binding Address}" />
+                                            <GridViewColumn Header="Banned at" Width="140" DisplayMemberBinding="{Binding BannedSinceText}" />
+                                            <GridViewColumn Header="Until" Width="140" DisplayMemberBinding="{Binding BannedUntilText}" />
+                                            <GridViewColumn Header="Strikes" Width="70" DisplayMemberBinding="{Binding StrikesText}" />
+                                            <GridViewColumn Header="Attempts" Width="80" DisplayMemberBinding="{Binding AttemptsText}" />
+                                            <GridViewColumn Header="Rule" Width="260" DisplayMemberBinding="{Binding RulesText}" />
+                                            <GridViewColumn Header="Actions" Width="120">
+                                                <GridViewColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Button Style="{StaticResource RowIconButtonStyle}" Tag="{StaticResource CancelIcon}"
+                                                                    Command="{Binding DataContext.Actions.LiftTemporaryBan, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                                                    CommandParameter="{Binding}"
+                                                                    ToolTip="{Binding Address, StringFormat='Lift the temporary ban for {0}'}"
+                                                                    AutomationProperties.Name="{Binding Address, StringFormat='Lift the temporary ban for {0}'}" />
+                                                            <Button Style="{StaticResource RowIconButtonStyle}" Tag="{StaticResource LockIcon}"
+                                                                    Command="{Binding DataContext.Actions.BanPermanently, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                                                    CommandParameter="{Binding}"
+                                                                    ToolTip="{Binding Address, StringFormat='Ban {0} permanently'}"
+                                                                    AutomationProperties.Name="{Binding Address, StringFormat='Ban {0} permanently'}" />
+                                                            <Button Style="{StaticResource RowIconButtonStyle}" Tag="{StaticResource UnlockIcon}"
+                                                                    Command="{Binding DataContext.Actions.WhitelistTemporary, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                                                    CommandParameter="{Binding}"
+                                                                    ToolTip="{Binding Address, StringFormat='Whitelist {0}'}"
+                                                                    AutomationProperties.Name="{Binding Address, StringFormat='Whitelist {0}'}" />
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </GridViewColumn.CellTemplate>
+                                            </GridViewColumn>
+                                        </GridView>
+                                    </ListView.View>
+                                </ListView>
                                 <TextBlock Style="{StaticResource EmptyListHintStyle}" Tag="{Binding TemporarilyBannedIPs.Count}"
                                            Text="No IPs are temporarily banned right now." />
                             </Grid>
@@ -136,100 +175,136 @@
                                 <Button DockPanel.Dock="Left" Margin="0" Content="Ban all permanently"
                                         Command="{Binding MoveAllTemporaryToPermaCommand}" IsEnabled="{Binding CanAddTemporaryToPerma}"
                                         ToolTip="Move every temporarily banned IP to the permanent ban list" />
-                                <Button DockPanel.Dock="Right" Style="{StaticResource IconButtonStyle}" Tag="{StaticResource UnlockIcon}"
-                                        Command="{Binding MoveTemporaryToWhiteListCommand}" IsEnabled="{Binding IsServiceResponding}"
-                                        ToolTip="Whitelist the selected IP" AutomationProperties.Name="Whitelist the selected IP" />
-                                <Button DockPanel.Dock="Right" Style="{StaticResource IconButtonStyle}" Tag="{StaticResource LockIcon}"
-                                        Command="{Binding MoveTemporaryToPermaCommand}" IsEnabled="{Binding IsServiceResponding}"
-                                        ToolTip="Ban the selected IP permanently" AutomationProperties.Name="Ban the selected IP permanently" />
-                                <Button DockPanel.Dock="Right" Style="{StaticResource IconButtonStyle}" Tag="{StaticResource CancelIcon}"
-                                        Command="{Binding RemoveTemporaryBanCommand}" IsEnabled="{Binding IsServiceResponding}"
-                                        ToolTip="Lift the temporary ban for the selected IP" AutomationProperties.Name="Lift temporary ban" />
                             </DockPanel>
                         </Grid>
                     </Border>
 
-                    <!-- Permanent bans -->
-                    <Border Grid.Column="2" Style="{StaticResource CardStyle}" Margin="0">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Permanently banned" VerticalAlignment="Center" />
-                                <Border Style="{StaticResource CountBadgeStyle}">
-                                    <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{Binding PermanentlyBannedIPs.Count, Mode=OneWay}" />
-                                </Border>
-                            </StackPanel>
-                            <TextBlock Grid.Row="1" Style="{StaticResource HintTextStyle}" Margin="0,4,0,8"
-                                       Text="Never lifted automatically. Stored in config.xml." />
-                            <Grid Grid.Row="2">
-                                <ListView SelectedItem="{Binding SelectedPermanentIP}" IsEnabled="{Binding IsServiceResponding}"
-                                          ItemsSource="{Binding PermanentlyBannedIPs}" KeyDown="ListViewKeyDown"
-                                          AutomationProperties.Name="Permanently banned IPs" />
-                                <TextBlock Style="{StaticResource EmptyListHintStyle}" Tag="{Binding PermanentlyBannedIPs.Count}" Text="No permanent bans." />
-                            </Grid>
-                            <Grid Grid.Row="3" Margin="0,12,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBox Text="{Binding PermaBanIPString, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"
-                                         ToolTip="IP address to ban permanently, e.g. 203.0.113.7" AutomationProperties.Name="IP address to ban" />
-                                <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" Tag="{StaticResource AddIcon}"
-                                        Command="{Binding AddPermaBanCommand}" IsEnabled="{Binding IsServiceResponding}"
-                                        ToolTip="Ban the entered IP permanently" AutomationProperties.Name="Add permanent ban" />
-                                <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" Tag="{StaticResource CancelIcon}"
-                                        Command="{Binding RemovePermaBanCommand}" IsEnabled="{Binding IsServiceResponding}"
-                                        ToolTip="Remove the selected IP from the permanent ban list" AutomationProperties.Name="Remove permanent ban" />
-                            </Grid>
-                        </Grid>
-                    </Border>
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="3*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="2*" />
+                        </Grid.ColumnDefinitions>
 
-                    <!-- Whitelist -->
-                    <Border Grid.Column="4" Style="{StaticResource CardStyle}" Margin="0">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Whitelist" VerticalAlignment="Center" />
-                                <Border Style="{StaticResource CountBadgeStyle}">
-                                    <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{Binding WhiteListedPatterns.Count, Mode=OneWay}" />
-                                </Border>
-                            </StackPanel>
-                            <TextBlock Grid.Row="1" Style="{StaticResource HintTextStyle}" Margin="0,4,0,8"
-                                       Text="Matching IPs are never banned. Wildcards allowed, e.g. 192.168.*" />
-                            <Grid Grid.Row="2">
-                                <ListView x:Name="WhiteList" SelectionMode="Multiple" SelectedItem="{Binding SelectedWhiteListPattern}"
-                                          IsEnabled="{Binding IsServiceResponding}" ItemsSource="{Binding WhiteListedPatterns}" KeyDown="ListViewKeyDown"
-                                          AutomationProperties.Name="Whitelisted IP patterns" />
-                                <TextBlock Style="{StaticResource EmptyListHintStyle}" Tag="{Binding WhiteListedPatterns.Count}" Text="Nothing is whitelisted." />
+                        <!-- Permanent bans -->
+                        <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Permanently banned" VerticalAlignment="Center" />
+                                    <Border Style="{StaticResource CountBadgeStyle}">
+                                        <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{Binding PermanentlyBannedIPs.Count, Mode=OneWay}" />
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Grid.Row="1" Style="{StaticResource HintTextStyle}" Margin="0,4,0,8"
+                                           Text="Never lifted automatically. Stored in config.xml." />
+                                <Grid Grid.Row="2">
+                                    <ListView x:Name="PermanentList" ItemContainerStyle="{StaticResource GridViewRowItemStyle}" ScrollViewer.HorizontalScrollBarVisibility="Auto" IsEnabled="{Binding IsServiceResponding}"
+                                              ItemsSource="{Binding PermanentlyBannedIPs}" KeyDown="ListViewKeyDown"
+                                              AutomationProperties.Name="Permanently banned IPs">
+                                        <ListView.View>
+                                            <GridView>
+                                                <GridViewColumn Header="Address" Width="140" DisplayMemberBinding="{Binding Address}" />
+                                                <GridViewColumn Header="Banned at" Width="130" DisplayMemberBinding="{Binding BannedSinceText}" />
+                                                <GridViewColumn Header="Strikes" Width="70" DisplayMemberBinding="{Binding StrikesText}" />
+                                                <GridViewColumn Header="Attempts" Width="80" DisplayMemberBinding="{Binding AttemptsText}" />
+                                                <GridViewColumn Header="Rule" Width="90" DisplayMemberBinding="{Binding RulesText}" />
+                                                <GridViewColumn Header="Actions" Width="84">
+                                                    <GridViewColumn.CellTemplate>
+                                                        <DataTemplate>
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <Button Style="{StaticResource RowIconButtonStyle}" Tag="{StaticResource UnlockIcon}"
+                                                                        Command="{Binding DataContext.Actions.WhitelistPermanent, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                                                        CommandParameter="{Binding}"
+                                                                        ToolTip="{Binding Address, StringFormat='Whitelist {0} and remove its permanent ban'}"
+                                                                        AutomationProperties.Name="{Binding Address, StringFormat='Whitelist {0} and remove its permanent ban'}" />
+                                                                <Button Style="{StaticResource RowIconButtonStyle}" Tag="{StaticResource CancelIcon}"
+                                                                        Command="{Binding DataContext.Actions.RemovePermanentBan, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                                                        CommandParameter="{Binding}"
+                                                                        ToolTip="{Binding Address, StringFormat='Remove the permanent ban for {0}'}"
+                                                                        AutomationProperties.Name="{Binding Address, StringFormat='Remove the permanent ban for {0}'}" />
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </GridViewColumn.CellTemplate>
+                                                </GridViewColumn>
+                                            </GridView>
+                                        </ListView.View>
+                                    </ListView>
+                                    <TextBlock Style="{StaticResource EmptyListHintStyle}" Tag="{Binding PermanentlyBannedIPs.Count}" Text="No permanent bans." />
+                                </Grid>
+                                <Grid Grid.Row="3" Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Text="{Binding PermaBanIPString, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"
+                                             ToolTip="IP address to ban permanently, e.g. 203.0.113.7" AutomationProperties.Name="IP address to ban" />
+                                    <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" Tag="{StaticResource AddIcon}"
+                                            Command="{Binding AddPermaBanCommand}" IsEnabled="{Binding IsServiceResponding}"
+                                            ToolTip="Ban the entered IP permanently" AutomationProperties.Name="Add permanent ban" />
+                                </Grid>
                             </Grid>
-                            <Grid Grid.Row="3" Margin="0,12,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBox Text="{Binding WhiteListFilter, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"
-                                         ToolTip="IP or wildcard pattern to whitelist, e.g. 10.0.0.*" AutomationProperties.Name="Pattern to whitelist" />
-                                <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" Tag="{StaticResource AddIcon}"
-                                        Command="{Binding AddWhiteListFilterCommand}" IsEnabled="{Binding IsServiceResponding}"
-                                        ToolTip="Add the entered pattern to the whitelist" AutomationProperties.Name="Add to whitelist" />
-                                <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" Tag="{StaticResource CancelIcon}"
-                                        Command="{Binding RemoveWhiteListFilterCommand}" IsEnabled="{Binding IsServiceResponding}"
-                                        ToolTip="Remove the selected pattern from the whitelist" AutomationProperties.Name="Remove from whitelist" />
+                        </Border>
+
+                        <!-- Whitelist -->
+                        <Border Grid.Column="2" Style="{StaticResource CardStyle}" Margin="0">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Whitelist" VerticalAlignment="Center" />
+                                    <Border Style="{StaticResource CountBadgeStyle}">
+                                        <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{Binding WhiteListedPatterns.Count, Mode=OneWay}" />
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Grid.Row="1" Style="{StaticResource HintTextStyle}" Margin="0,4,0,8"
+                                           Text="Matching IPs are never banned. Wildcards allowed, e.g. 192.168.*" />
+                                <Grid Grid.Row="2">
+                                    <ListView x:Name="WhiteList" ItemContainerStyle="{StaticResource GridViewRowItemStyle}" ScrollViewer.HorizontalScrollBarVisibility="Auto" SelectionMode="Extended"
+                                              IsEnabled="{Binding IsServiceResponding}" ItemsSource="{Binding WhiteListedPatterns}" KeyDown="ListViewKeyDown"
+                                              AutomationProperties.Name="Whitelisted IP patterns">
+                                        <ListView.View>
+                                            <GridView>
+                                                <GridViewColumn Header="Pattern" Width="200" DisplayMemberBinding="{Binding}" />
+                                                <GridViewColumn Header="Actions" Width="48">
+                                                    <GridViewColumn.CellTemplate>
+                                                        <DataTemplate>
+                                                            <Button Style="{StaticResource RowIconButtonStyle}" Tag="{StaticResource CancelIcon}"
+                                                                    Command="{Binding DataContext.Actions.RemoveWhiteListEntry, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                                                    CommandParameter="{Binding}"
+                                                                    ToolTip="{Binding StringFormat='Remove {0} from the whitelist'}"
+                                                                    AutomationProperties.Name="{Binding StringFormat='Remove {0} from the whitelist'}" />
+                                                        </DataTemplate>
+                                                    </GridViewColumn.CellTemplate>
+                                                </GridViewColumn>
+                                            </GridView>
+                                        </ListView.View>
+                                    </ListView>
+                                    <TextBlock Style="{StaticResource EmptyListHintStyle}" Tag="{Binding WhiteListedPatterns.Count}" Text="Nothing is whitelisted." />
+                                </Grid>
+                                <Grid Grid.Row="3" Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Text="{Binding WhiteListFilter, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"
+                                             ToolTip="IP or wildcard pattern to whitelist, e.g. 10.0.0.*" AutomationProperties.Name="Pattern to whitelist" />
+                                    <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" Tag="{StaticResource AddIcon}"
+                                            Command="{Binding AddWhiteListFilterCommand}" IsEnabled="{Binding IsServiceResponding}"
+                                            ToolTip="Add the entered pattern to the whitelist" AutomationProperties.Name="Add to whitelist" />
+                                </Grid>
                             </Grid>
-                        </Grid>
-                    </Border>
+                        </Border>
+                    </Grid>
                 </Grid>
                 </DockPanel>
             </TabItem>

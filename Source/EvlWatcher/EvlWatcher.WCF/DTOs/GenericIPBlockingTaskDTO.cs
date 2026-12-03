@@ -72,6 +72,12 @@ namespace EvlWatcher.WCF.DTO
         /// </summary>
         public IList<string> AllowedCountries { get; set; }
 
+        /// <summary>
+        /// when true, addresses that logged in over RDP in the last 24 hours are not counted by this rule.
+        /// Null = "not sent" (older console): the service then keeps the rule's current value.
+        /// </summary>
+        public bool? SkipLoggedInAddresses { get; set; }
+
         public override bool Equals(object obj)
         {
             return obj is GenericIPBlockingTaskDTO dTO &&

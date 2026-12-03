@@ -1,4 +1,6 @@
-﻿using EvlWatcher.Logging;
+﻿using EvlWatcher.DTOs;
+using EvlWatcher.Logging;
+using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 
@@ -32,6 +34,11 @@ namespace EvlWatcher.Config
         IQueryable<IPAddress> BlacklistAddresses { get; }
 
         /// <summary>
+        /// details (date, strikes, attempts, rule) of the permanent bans, as copies; only for blacklisted addresses that have any
+        /// </summary>
+        IList<BanInfo> PermanentBanDetails { get; }
+
+        /// <summary>
         /// all configured generic Tasks
         /// </summary>
         IQueryable<IPersistentTaskConfiguration> TaskConfigurations { get; }
@@ -56,6 +63,12 @@ namespace EvlWatcher.Config
         /// <param name="address"></param>
         /// <returns>true when a change to the blacklist was made</returns>
         bool AddBlackListAddress(IPAddress address);
+
+        /// <summary>
+        /// adds an ip to the blacklist and stores its details (may be null) alongside
+        /// </summary>
+        /// <returns>true when a change to the blacklist was made</returns>
+        bool AddBlackListAddress(IPAddress address, BanInfo details);
 
         /// <summary>
         /// removes an ip from the black list

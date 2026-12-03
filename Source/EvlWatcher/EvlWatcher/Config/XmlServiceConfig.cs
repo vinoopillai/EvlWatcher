@@ -1,6 +1,8 @@
-﻿using EvlWatcher.Logging;
+﻿using EvlWatcher.DTOs;
+using EvlWatcher.Logging;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Reflection;
@@ -15,6 +17,7 @@ namespace EvlWatcher.Config
         private readonly object _syncObject = new object();
 
         private readonly IList<IPAddress> _blacklistAddresses = new List<IPAddress>();
+        private readonly IDictionary<string, BanInfo> _banDetails = new Dictionary<string, BanInfo>();
         private readonly IList<string> _whiteListPatterns = new List<string>();
         private readonly IList<IPersistentTaskConfiguration> _taskConfigurations = new List<IPersistentTaskConfiguration>();
 
@@ -72,7 +75,15 @@ namespace EvlWatcher.Config
 
         public IQueryable<string> WhitelistPatterns => _whiteListPatterns.AsQueryable();
 
-        public IQueryable<IPAddress> BlacklistAddresses => _blacklistAddresses.AsQueryable();
+        public IQueryable<IPAddress> BlacklistAddresses
+        {
+            get
+            {
+                //snapshot: callers enumerate it outside this lock while the scan thread may add bans
+                lock (_syncObject)
+                    return _blacklistAddresses.ToList().AsQueryable();
+            }
+        }
 
         public IQueryable<IPersistentTaskConfiguration> TaskConfigurations
         {
@@ -169,7 +180,27 @@ namespace EvlWatcher.Config
             return changed;
         }
 
+        public IList<BanInfo> PermanentBanDetails
+        {
+            get
+            {
+                lock (_syncObject)
+                {
+                    var result = new List<BanInfo>();
+                    foreach (IPAddress ip in _blacklistAddresses)
+                        if (_banDetails.TryGetValue(ip.ToString(), out BanInfo info))
+                            result.Add(CopyOf(info));
+                    return result;
+                }
+            }
+        }
+
         public bool AddBlackListAddress(IPAddress address)
+        {
+            return AddBlackListAddress(address, null);
+        }
+
+        public bool AddBlackListAddress(IPAddress address, BanInfo details)
         {
             bool changed = false;
 
@@ -178,13 +209,17 @@ namespace EvlWatcher.Config
                 if (!_blacklistAddresses.Contains(address))
                 {
                     _blacklistAddresses.Add(address);
+                    if (details != null)
+                    {
+                        BanInfo copy = CopyOf(details);
+                        copy.Address = address;
+                        _banDetails[address.ToString()] = copy;
+                    }
+                    else
+                        _banDetails.Remove(address.ToString());
                     changed = true;
 
-                    string s = "";
-                    foreach (IPAddress ip in _blacklistAddresses)
-                        s += ip.ToString() + ";";
-                   
-                    WriteGlobalConfig("Banlist", s);
+                    WriteBanlist();
                 }
             }
 
@@ -200,17 +235,111 @@ namespace EvlWatcher.Config
                 if (_blacklistAddresses.Contains(address))
                 {
                     _blacklistAddresses.Remove(address);
+                    _banDetails.Remove(address.ToString());
                     changed = true;
 
-                    string s = "";
-                    foreach (IPAddress ip in _blacklistAddresses)
-                        s += ip.ToString() + ";";
-
-                    WriteGlobalConfig("Banlist", s);
+                    WriteBanlist();
                 }
             }
 
             return changed;
+        }
+
+        private static BanInfo CopyOf(BanInfo info)
+        {
+            return new BanInfo
+            {
+                Address = info.Address,
+                BannedAt = info.BannedAt,
+                Until = info.Until,
+                Strikes = info.Strikes,
+                Attempts = info.Attempts,
+                Rules = info.Rules
+            };
+        }
+
+        /// <summary>
+        /// writes &lt;Banlist&gt; and &lt;BanDetails&gt; in one load-modify-save, so a crash cannot leave them inconsistent.
+        /// Details of addresses that are not in the banlist are dropped.
+        /// </summary>
+        private void WriteBanlist()
+        {
+            string list = "";
+            foreach (IPAddress ip in _blacklistAddresses)
+                list += ip.ToString() + ";";
+
+            _logger.Dump($"Writing global config for: Banlist = {list}", SeverityLevel.Verbose);
+
+            XDocument d = XDocument.Load(ConfigFile.Path);
+            XElement globalEl = d.Root.Element("Global");
+            if (globalEl == null)
+            {
+                globalEl = new XElement("Global");
+                d.Root.Add(globalEl);
+            }
+
+            XElement banlist = globalEl.Element("Banlist");
+            if (banlist == null)
+            {
+                banlist = new XElement("Banlist");
+                globalEl.Add(banlist);
+            }
+            banlist.Value = list;
+
+            var bans = new List<XElement>();
+            foreach (IPAddress ip in _blacklistAddresses)
+            {
+                if (!_banDetails.TryGetValue(ip.ToString(), out BanInfo info))
+                    continue;
+
+                var ban = new XElement("Ban", new XAttribute("Address", ip.ToString()));
+                if (info.BannedAt.HasValue)
+                    ban.Add(new XAttribute("Since", info.BannedAt.Value.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture)));
+                if (info.Strikes.HasValue)
+                    ban.Add(new XAttribute("Strikes", info.Strikes.Value.ToString(CultureInfo.InvariantCulture)));
+                if (info.Attempts.HasValue)
+                    ban.Add(new XAttribute("Attempts", info.Attempts.Value.ToString(CultureInfo.InvariantCulture)));
+                if (!string.IsNullOrEmpty(info.Rules))
+                    ban.Add(new XAttribute("Rule", info.Rules));
+                bans.Add(ban);
+            }
+
+            XElement details = globalEl.Element("BanDetails");
+            if (details == null && bans.Count > 0)
+            {
+                details = new XElement("BanDetails");
+                banlist.AddAfterSelf(details);
+            }
+            if (details != null)
+                details.ReplaceNodes(bans);
+
+            ConfigFile.Save(d);
+        }
+
+        /// <summary>parses &lt;BanDetails&gt;; malformed attributes become null, an entry without a valid address is skipped</summary>
+        private static Dictionary<string, BanInfo> ParseBanDetails(XElement details)
+        {
+            var result = new Dictionary<string, BanInfo>();
+            if (details == null)
+                return result;
+
+            foreach (XElement ban in details.Elements("Ban"))
+            {
+                if (!IPAddress.TryParse((string)ban.Attribute("Address") ?? "", out IPAddress ip))
+                    continue;
+
+                var info = new BanInfo { Address = ip, Rules = (string)ban.Attribute("Rule") };
+
+                if (DateTime.TryParse((string)ban.Attribute("Since"), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime since))
+                    info.BannedAt = since.ToLocalTime();
+                if (int.TryParse((string)ban.Attribute("Strikes"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int strikes))
+                    info.Strikes = strikes;
+                if (int.TryParse((string)ban.Attribute("Attempts"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int attempts))
+                    info.Attempts = attempts;
+
+                result[ip.ToString()] = info;
+            }
+            return result;
         }
 
         public IPersistentTaskConfiguration AddTask(string taskName)
@@ -348,6 +477,8 @@ namespace EvlWatcher.Config
                             newBlacklist.Add(IPAddress.Parse(ip));
                     }
 
+                    Dictionary<string, BanInfo> newBanDetails = ParseBanDetails(globalConfig.Element("BanDetails"));
+
                     // a missing <Banlist>/<WhiteList> element deliberately keeps the previously loaded list (null = untouched)
                     List<string> newWhitelist = null;
                     XElement whitelist = globalConfig.Element("WhiteList");
@@ -389,7 +520,6 @@ namespace EvlWatcher.Config
                         EventLogInterval = checkInterval.Value;
                         _logger.Dump($"Check interval is set to : {EventLogInterval} s", SeverityLevel.Verbose);
                     }
-
                     if (newBlacklist != null)
                     {
                         //replace, do not append: a reload would otherwise duplicate the entries
@@ -397,6 +527,16 @@ namespace EvlWatcher.Config
                         foreach (IPAddress ip in newBlacklist)
                             _blacklistAddresses.Add(ip);
                         _logger.Dump($"Loaded permabanlist: {banlist.Value}", SeverityLevel.Verbose);
+                    }
+
+                    //a missing <Banlist> keeps the old blacklist, so it keeps its details too
+                    if (newBlacklist != null)
+                    {
+                        _banDetails.Clear();
+                        var knownAddresses = new HashSet<string>(_blacklistAddresses.Select(ip => ip.ToString()));
+                        foreach (var kv in newBanDetails)
+                            if (knownAddresses.Contains(kv.Key))
+                                _banDetails[kv.Key] = kv.Value;
                     }
 
                     if (newWhitelist != null)

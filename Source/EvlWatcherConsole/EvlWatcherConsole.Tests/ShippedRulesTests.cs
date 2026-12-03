@@ -55,6 +55,17 @@ namespace EvlWatcherConsole.Tests
         }
 
         [TestMethod]
+        [DataRow("BlockRDPBrutersByRdpCore131")]
+        [DataRow("BlockRDPBrutersByRdpCore131_IPV6")]
+        public void ShippedRdp131RulesSkipLoggedIn(string taskName)
+        {
+            XDocument config = XDocument.Load(Path.Combine(AppContext.BaseDirectory, "ShippedConfig", "config.xml"));
+            XElement task = config.Descendants("Task").Single(t => (string)t.Attribute("Name") == taskName);
+
+            Assert.AreEqual("true", task.Element("SkipLoggedInAddresses")?.Value.Trim());
+        }
+
+        [TestMethod]
         public void MssqlRule_IgnoresLocalMachineLogins()
         {
             GenericIPBlockingTaskDTO rule = ShippedRule("BlockMSSQLBruteforce");

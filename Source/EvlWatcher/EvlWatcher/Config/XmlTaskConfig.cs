@@ -45,6 +45,18 @@ namespace EvlWatcher.Config
                         newTask._allowedCountries.AddRange(codes);
                 }
 
+                bool skipDefault = DefaultSkipLoggedIn(newTask.TaskName);
+                XElement skip = taskConfig.Element("SkipLoggedInAddresses");
+                if (skip == null)
+                    newTask._skipLoggedInAddresses = skipDefault;
+                else if (bool.TryParse(skip.Value.Trim(), out bool skipValue))
+                    newTask._skipLoggedInAddresses = skipValue;
+                else
+                {
+                    // a hand-edit typo must not stop the service
+                    newTask._skipLoggedInAddresses = skipDefault;
+                    logger.Dump($"Rule {newTask.TaskName}: <SkipLoggedInAddresses> \"{skip.Value.Trim()}\" is not true or false; using the default ({skipDefault}).", SeverityLevel.Warning);
+                }
 
                 return newTask;
             }
@@ -53,6 +65,10 @@ namespace EvlWatcher.Config
                 _isLoading = false;
             }
         }
+
+        /// <summary>the value used when the XML has no element: on for the RdpCore131 rules (they count successful connections too)</summary>
+        internal static bool DefaultSkipLoggedIn(string taskName) =>
+            taskName == "BlockRDPBrutersByRdpCore131" || taskName == "BlockRDPBrutersByRdpCore131_IPV6";
 
         #endregion
 
@@ -73,6 +89,7 @@ namespace EvlWatcher.Config
         private string _eventPath;
         private string _regex;
         private bool _active;
+        private bool _skipLoggedInAddresses;
 
         #endregion
 
@@ -267,6 +284,20 @@ namespace EvlWatcher.Config
                         WriteTaskConfig("Regex", value.ToString());
                     }
                 } }
+        }
+
+        public bool SkipLoggedInAddresses
+        {
+            get => _skipLoggedInAddresses;
+            set
+            {
+                // always written (even false) so an explicit choice survives; creates the element if missing
+                _skipLoggedInAddresses = value;
+                if (!_isLoading)
+                {
+                    WriteTaskConfig("SkipLoggedInAddresses", value.ToString());
+                }
+            }
         }
 
         public string TaskName { get; private set; }

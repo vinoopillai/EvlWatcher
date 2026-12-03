@@ -183,6 +183,7 @@ namespace EvlWatcher.Tests.Integration
         public List<string> AllowedCountriesList = new List<string>();
         public string TaskName => "BlockRDPBrutersBySecurity4625";
         public bool Active { get; set; } = true;
+        public bool SkipLoggedInAddresses { get; set; }
         public string Description { get; set; } = "test";
         public int LockTime { get; set; } = 3600;
         public bool OnlyNewEvents { get; set; }

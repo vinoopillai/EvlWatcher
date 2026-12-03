@@ -144,6 +144,15 @@
                                    Visibility="{Binding CountryDataUnavailable, Converter={StaticResource BoolToVisibility}}" />
                     </StackPanel>
 
+                    <!-- Skip logged-in addresses option (not in the new-rule wizard) -->
+                    <StackPanel Margin="0,8,0,0" Visibility="{Binding ShowSkipLoggedInOption, Converter={StaticResource BoolToVisibility}}">
+                        <CheckBox Content="Don't count addresses that logged in successfully in the last 24 hours (Remote Desktop logins only)"
+                                  IsChecked="{Binding SkipLoggedInAddresses}"
+                                  AutomationProperties.Name="Don't count addresses that logged in successfully in the last 24 hours" />
+                        <TextBlock Style="{StaticResource HintTextStyle}" Margin="20,4,0,0"
+                                   Text="Meant for rules that count connections, not failed logins." />
+                    </StackPanel>
+
                     <Expander Header="Advanced (event log, booster words, regex)" Margin="0,12,0,0">
                         <StackPanel Margin="0,8,0,0">
                             <TextBlock Text="Event logs (one per line)" Margin="0,0,0,4" />

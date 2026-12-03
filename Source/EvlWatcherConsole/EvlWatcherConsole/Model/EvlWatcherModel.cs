@@ -8,7 +8,7 @@ using System.ServiceModel;
 
 namespace EvlWatcherConsole.Model
 {
-    public class EvlWatcherModel : EvlWatcherConsole.Rules.IRuleClient, EvlWatcherConsole.Analysis.IAnalyzerClient
+    public class EvlWatcherModel : EvlWatcherConsole.Rules.IRuleClient, EvlWatcherConsole.Analysis.IAnalyzerClient, IBanListClient
     {
         #region private members
 
@@ -75,14 +75,14 @@ namespace EvlWatcherConsole.Model
 
         #region public operations
 
-        public IQueryable<IPAddress> GetTemporarilyBannedIPs()
+        public IList<BannedAddressDTO> GetTemporaryBans()
         {
-            return Call(s => s.GetTemporarilyBannedIPs()).Select(IPAddress.Parse).ToList().AsQueryable();
+            return Call(s => s.GetTemporarilyBannedIPs()) ?? new BannedAddressDTO[0];
         }
 
-        public IQueryable<IPAddress> GetPermanentlyBannedIPs()
+        public IList<BannedAddressDTO> GetPermanentBans()
         {
-            return Call(s => s.GetPermanentlyBannedIPs()).Select(IPAddress.Parse).ToList().AsQueryable();
+            return Call(s => s.GetPermanentlyBannedIPs()) ?? new BannedAddressDTO[0];
         }
 
         public IQueryable<string> GetWhiteListPatterns()
@@ -178,16 +178,16 @@ namespace EvlWatcherConsole.Model
 
         IList<string> EvlWatcherConsole.Analysis.IAnalyzerClient.GetTemporarilyBannedIPs()
         {
-            string[] result = null;
+            BannedAddressDTO[] result = null;
             CallRuleService(() => result = Call(s => s.GetTemporarilyBannedIPs()));
-            return result ?? new string[0];
+            return result?.Select(b => b.Address).ToList() ?? new List<string>();
         }
 
         IList<string> EvlWatcherConsole.Analysis.IAnalyzerClient.GetPermanentlyBannedIPs()
         {
-            string[] result = null;
+            BannedAddressDTO[] result = null;
             CallRuleService(() => result = Call(s => s.GetPermanentlyBannedIPs()));
-            return result ?? new string[0];
+            return result?.Select(b => b.Address).ToList() ?? new List<string>();
         }
 
         void EvlWatcherConsole.Analysis.IAnalyzerClient.BanPermanently(IList<string> addresses)
@@ -285,12 +285,12 @@ namespace EvlWatcherConsole.Model
             Call(s => s.SaveGlobalConfig(logLevel, consoleBackLog, checkInterval));
         }
 
-        internal void RemoveTemporaryBan(IPAddress selectedTemporaryIP)
+        public void RemoveTemporaryBan(IPAddress selectedTemporaryIP)
         {
             Call(s => s.RemoveTemporaryBan(selectedTemporaryIP.ToString()));
         }
 
-        internal void AddPermanentIPBans(IPAddress[] iPAddresses)
+        public void AddPermanentIPBans(IPAddress[] iPAddresses)
         {
             Call(s => s.SetPermanentBans(iPAddresses.Select(ip => ip.ToString()).ToArray()));
         }

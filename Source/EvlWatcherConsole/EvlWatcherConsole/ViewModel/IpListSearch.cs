@@ -83,7 +83,9 @@ namespace EvlWatcherConsole.ViewModel
             string q = (query ?? "").Trim();
             if (q.Length == 0)
                 return true;
-            return (item?.ToString() ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0;
+            if ((item?.ToString() ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+            return item is BannedAddressRow row && (row.Rules ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         #endregion

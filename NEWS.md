@@ -1,5 +1,9 @@
 ## NEWS 
 
+### 2026-12-03 preparing the release of v3.5.0
+- RDP users who are logged in are no longer banned: connections counted by the RdpCore131 rules from an address that logged in over Remote Desktop in the last 24 hours no longer count (new per-rule option "Don't count addresses that logged in successfully in the last 24 hours"); failed-logon rules are unchanged
+- Bans & Whitelist tab shows ban details and has buttons on each row; console and service must both be 3.5
+
 ### 2026-11-21 preparing the release of v3.4.0
 - Bans & Whitelist tab: one search box filters the temporary bans, permanent bans and whitelist as you type (e.g. 203.0.113 or 192.168)
 - status bar: the service's latest activity (e.g. "3 min ago: Temporarily banning 203.0.113.7") and the age of the IP country data, amber when it is missing or over 14 days old

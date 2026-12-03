@@ -64,6 +64,7 @@
     <StartupObject>EvlWatcher.EvlWatcher</StartupObject>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="Config\BanMapper.cs" />
     <Compile Include="Config\ConfigFile.cs" />
     <Compile Include="Config\IPersistentServiceConfiguration.cs" />
     <Compile Include="Config\IPersistentTaskConfiguration.cs" />
@@ -73,6 +74,7 @@
     <Compile Include="Config\XmlTaskConfig.cs" />
     <Compile Include="Converter\SeverityToEventLogEntryType.cs" />
     <Compile Include="Converter\WildcardToRegexConverter.cs" />
+    <Compile Include="DTOs\BanInfo.cs" />
     <Compile Include="DTOs\ExtractedEventRecord.cs" />
     <Compile Include="Geo\CountryDatabase.cs" />
     <Compile Include="Geo\CountryDataService.cs" />
@@ -84,6 +86,8 @@
     <Compile Include="Logging\LogEntry.cs" />
     <Compile Include="Tasks\DefaultGenericTaskFactory.cs" />
     <Compile Include="Tasks\GenericIPBlockingTask.cs" />
+    <Compile Include="Tasks\SuccessfulLogonParser.cs" />
+    <Compile Include="Tasks\SuccessfulLogonReader.cs" />
     <Compile Include="SystemApi\FirewallAPI.cs">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Compile>
