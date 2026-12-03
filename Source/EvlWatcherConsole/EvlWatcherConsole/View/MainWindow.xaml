@@ -146,7 +146,7 @@
                                                 <GridViewColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <StackPanel Orientation="Horizontal">
-                                                            <Button Style="{StaticResource RowIconButtonStyle}" Tag="{StaticResource CancelIcon}"
+                                                            <Button Style="{StaticResource RowIconButtonStyle}" Tag="{StaticResource DeleteIcon}"
                                                                     Command="{Binding DataContext.Actions.LiftTemporaryBan, RelativeSource={RelativeSource AncestorType=ListView}}"
                                                                     CommandParameter="{Binding}"
                                                                     ToolTip="{Binding Address, StringFormat='Lift the temporary ban for {0}'}"
@@ -223,7 +223,7 @@
                                                                         CommandParameter="{Binding}"
                                                                         ToolTip="{Binding Address, StringFormat='Whitelist {0} and remove its permanent ban'}"
                                                                         AutomationProperties.Name="{Binding Address, StringFormat='Whitelist {0} and remove its permanent ban'}" />
-                                                                <Button Style="{StaticResource RowIconButtonStyle}" Tag="{StaticResource CancelIcon}"
+                                                                <Button Style="{StaticResource RowIconButtonStyle}" Tag="{StaticResource DeleteIcon}"
                                                                         Command="{Binding DataContext.Actions.RemovePermanentBan, RelativeSource={RelativeSource AncestorType=ListView}}"
                                                                         CommandParameter="{Binding}"
                                                                         ToolTip="{Binding Address, StringFormat='Remove the permanent ban for {0}'}"
@@ -278,7 +278,7 @@
                                                 <GridViewColumn Header="Actions" Width="48">
                                                     <GridViewColumn.CellTemplate>
                                                         <DataTemplate>
-                                                            <Button Style="{StaticResource RowIconButtonStyle}" Tag="{StaticResource CancelIcon}"
+                                                            <Button Style="{StaticResource RowIconButtonStyle}" Tag="{StaticResource DeleteIcon}"
                                                                     Command="{Binding DataContext.Actions.RemoveWhiteListEntry, RelativeSource={RelativeSource AncestorType=ListView}}"
                                                                     CommandParameter="{Binding}"
                                                                     ToolTip="{Binding StringFormat='Remove {0} from the whitelist'}"
