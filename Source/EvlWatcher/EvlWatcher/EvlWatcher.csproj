@@ -73,6 +73,7 @@
     <Compile Include="Config\XmlTaskConfig.cs" />
     <Compile Include="Converter\SeverityToEventLogEntryType.cs" />
     <Compile Include="Converter\WildcardToRegexConverter.cs" />
+    <Compile Include="DTOs\BanInfo.cs" />
     <Compile Include="DTOs\ExtractedEventRecord.cs" />
     <Compile Include="Geo\CountryDatabase.cs" />
     <Compile Include="Geo\CountryDataService.cs" />

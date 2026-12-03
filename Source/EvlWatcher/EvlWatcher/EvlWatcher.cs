@@ -637,6 +637,34 @@ namespace EvlWatcher
         }
 
         /// <summary>
+        /// Reads the recent successful logons once and hands the same map to every active rule that skips logged-in addresses.
+        /// The Security log is not queried when no rule needs it. A failing read counts as "no logons" for this scan.
+        /// </summary>
+        private void UpdateSuccessfulLogons(SuccessfulLogonReader reader)
+        {
+            List<GenericIPBlockingTask> skipping = SnapshotLogTasks()
+                .OfType<GenericIPBlockingTask>()
+                .Where(t => t.Active && t.SkipLoggedInAddresses)
+                .ToList();
+            if (skipping.Count == 0)
+                return;
+
+            Dictionary<IPAddress, DateTime> logons;
+            try
+            {
+                logons = reader.Read();
+            }
+            catch (Exception e)
+            {
+                _logger.Dump(e);
+                logons = new Dictionary<IPAddress, DateTime>();
+            }
+
+            foreach (GenericIPBlockingTask t in skipping)
+                t.SuccessfulLogons = logons;
+        }
+
+        /// <summary>
         /// Worker thread. Outer loop: (re)load rules and swap the task set, inner loop: scan, poll, push bans, sleep.
         /// A reload request leaves the inner loop and starts the outer loop again, it never touches the firewall.
         /// Only a stop request clears the firewall.
@@ -687,6 +715,8 @@ namespace EvlWatcher
                         }
                     }
 
+                    var logonReader = new SuccessfulLogonReader(_logger);
+
                     var eventTypesToMaxAge = new Dictionary<string, int>();
                     var eventTypesToNewEvents = new Dictionary<string, List<ExtractedEventRecord>>();
                     var eventTypesToTimeFramedEvents = new Dictionary<string, List<ExtractedEventRecord>>();
@@ -717,6 +747,8 @@ namespace EvlWatcher
                         {
                             eventTypesToNewEvents.Clear();
                             eventTypesToTimeFramedEvents.Clear();
+
+                            UpdateSuccessfulLogons(logonReader);
 
                             //first read all relevant events (events that are required by any of the tasks)
                             foreach (string requiredEventType in requiredEventTypesToLogTasks.Keys.ToList())

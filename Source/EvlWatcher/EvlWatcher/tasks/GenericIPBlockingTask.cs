@@ -49,6 +49,7 @@ namespace EvlWatcher.Tasks
         private readonly Dictionary<IPAddress, DateTime> _blockedIPsToDate = new Dictionary<IPAddress, DateTime>();
         private readonly Dictionary<IPAddress, DateTime> _forgetIPsToDate = new Dictionary<IPAddress, DateTime>();
         private readonly Dictionary<IPAddress, int> _bannedCount = new Dictionary<IPAddress, int>();
+        private readonly Dictionary<IPAddress, int> _attemptCount = new Dictionary<IPAddress, int>();
         private readonly ILogger _logger;
 
         #endregion
@@ -73,6 +74,12 @@ namespace EvlWatcher.Tasks
         /// <summary>Countries with the normal trigger count; other known countries are banned on their first attempt. Empty = off.</summary>
         public ISet<string> AllowedCountries { get; set; } = new HashSet<string>();
 
+        /// <summary>Addresses that logged in successfully within the lookback are not counted by this rule.</summary>
+        public bool SkipLoggedInAddresses { get; set; }
+
+        /// <summary>Latest successful logon per address (local time), replaced every scan by the service; null = none.</summary>
+        public IDictionary<IPAddress, DateTime> SuccessfulLogons { get; set; }
+
         internal ICountryLookup Countries { get; set; } = CountryDatabase.Empty;
 
         #endregion
@@ -96,6 +103,7 @@ namespace EvlWatcher.Tasks
                 {
                     Copy(previous._blockedIPsToDate, _blockedIPsToDate);
                     Copy(previous._bannedCount, _bannedCount);
+                    Copy(previous._attemptCount, _attemptCount);
                     Copy(previous._forgetIPsToDate, _forgetIPsToDate);
                 }
             }
@@ -143,20 +151,54 @@ namespace EvlWatcher.Tasks
             }
         }
 
-        public override List<IPAddress> GetPermaBanVictims()
+        /// <summary>Blocked addresses with their ban window, strikes and attempts. Read-only: expiry happens in GetTempBanVictims.</summary>
+        public override List<BanInfo> GetBanDetails()
         {
             lock (_syncObject)
             {
-                List<IPAddress> permaList = new List<IPAddress>();
+                List<BanInfo> details = new List<BanInfo>();
+                foreach (KeyValuePair<IPAddress, DateTime> kvp in _blockedIPsToDate)
+                {
+                    details.Add(new BanInfo
+                    {
+                        Address = kvp.Key,
+                        BannedAt = kvp.Value,
+                        Until = kvp.Value.AddSeconds(LockTime),
+                        Strikes = _bannedCount.TryGetValue(kvp.Key, out int strikes) ? strikes : (int?)null,
+                        Attempts = _attemptCount.TryGetValue(kvp.Key, out int attempts) ? attempts : (int?)null,
+                        Rules = Name
+                    });
+                }
+
+                return details;
+            }
+        }
+
+        public override List<BanInfo> GetPermaBanVictimsWithDetails()
+        {
+            lock (_syncObject)
+            {
+                List<BanInfo> permaList = new List<BanInfo>();
                 if (PermaBanCount >= 0)
                 {
                     foreach (KeyValuePair<IPAddress, int> kvp in _bannedCount.Where(p => p.Value >= PermaBanCount))
                     {
-                        permaList.Add(kvp.Key);
+                        permaList.Add(new BanInfo
+                        {
+                            Address = kvp.Key,
+                            BannedAt = DateTime.Now,
+                            Until = null,
+                            Strikes = kvp.Value,
+                            Attempts = _attemptCount.TryGetValue(kvp.Key, out int attempts) ? attempts : (int?)null,
+                            Rules = Name
+                        });
                         _logger.Dump($"Permanently banned {kvp.Value} (strike count was over {PermaBanCount}) ", SeverityLevel.Info);
                     }
-                    foreach (IPAddress ip in permaList)
-                        _bannedCount.Remove(ip);
+                    foreach (BanInfo ban in permaList)
+                    {
+                        _bannedCount.Remove(ban.Address);
+                        _attemptCount.Remove(ban.Address);
+                    }
                 }
 
                 return permaList;
@@ -169,6 +211,7 @@ namespace EvlWatcher.Tasks
             {
 
                 Dictionary<IPAddress, int> sourceToCount = new Dictionary<IPAddress, int>();
+                HashSet<IPAddress> ignoredLoggedIn = new HashSet<IPAddress>();
                 foreach (ExtractedEventRecord e in events)
                 {
                     _logger.Dump($"{Name}: Processing Event with timestamp {e.TimeCreated}", SeverityLevel.Debug);
@@ -205,6 +248,16 @@ namespace EvlWatcher.Tasks
                                 continue;
                             }
 
+                            if (HasLoggedInRecently(ipAddress, out DateTime loggedInAt))
+                            {
+                                if (!ignoredLoggedIn.Contains(ipAddress))
+                                {
+                                    ignoredLoggedIn.Add(ipAddress);
+                                    _logger.Dump($"{Name}: ignored {ipAddress}, it logged in successfully at {loggedInAt}", SeverityLevel.Verbose);
+                                }
+                                continue;
+                            }
+
                             if (!sourceToCount.ContainsKey(ipAddress))
                                 sourceToCount.Add(ipAddress, 1);
                             else
@@ -223,6 +276,7 @@ namespace EvlWatcher.Tasks
                     if (kvp.Value >= TriggerCount)
                     {
                         _blockedIPsToDate.Add(kvp.Key, DateTime.Now);
+                        AddAttempts(kvp.Key, kvp.Value);
                         if (!_bannedCount.ContainsKey(kvp.Key))
                             _bannedCount[kvp.Key] = 1;
                         else
@@ -234,10 +288,29 @@ namespace EvlWatcher.Tasks
                     {
                         // first-attempt country ban: temporary only, never a strike towards a permanent ban
                         _blockedIPsToDate.Add(kvp.Key, DateTime.Now);
+                        AddAttempts(kvp.Key, kvp.Value);
                         _logger.Dump($"{Name}: banning {kvp.Key} on first attempt (country {country}, rule allows only {string.Join(", ", AllowedCountries)})", SeverityLevel.Info);
                     }
                 }
             }
+        }
+
+        private void AddAttempts(IPAddress ip, int count)
+        {
+            _attemptCount.TryGetValue(ip, out int known);
+            _attemptCount[ip] = known + count;
+        }
+
+        /// <summary>True when the skip option is on and the address has a successful logon within the lookback.</summary>
+        private bool HasLoggedInRecently(IPAddress ip, out DateTime loggedInAt)
+        {
+            loggedInAt = default(DateTime);
+            IDictionary<IPAddress, DateTime> logons = SuccessfulLogons;
+            if (!SkipLoggedInAddresses || logons == null)
+                return false;
+            if (ip.IsIPv4MappedToIPv6)
+                ip = ip.MapToIPv4();
+            return logons.TryGetValue(ip, out loggedInAt) && loggedInAt >= DateTime.Now - SuccessfulLogonReader.Lookback;
         }
 
         /// <summary>
@@ -298,6 +371,7 @@ namespace EvlWatcher.Tasks
                     _forgetIPsToDate[address] = DateTime.Now;
 
                 _bannedCount.Remove(address);
+                _attemptCount.Remove(address);
             }
         }
 
