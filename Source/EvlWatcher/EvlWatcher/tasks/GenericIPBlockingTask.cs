@@ -269,10 +269,16 @@ namespace EvlWatcher.Tasks
             }
         });
 
+        /// <summary>Loopback, unspecified or an address of this machine.</summary>
+        internal static bool IsOwnAddress(IPAddress ip)
+        {
+            return IPAddress.IsLoopback(ip) || ip.Equals(IPAddress.Any) || ip.Equals(IPAddress.IPv6Any) || OwnAddresses.Value.Contains(ip);
+        }
+
         /// <summary>Loopback, unspecified, private (10/8, 172.16/12, 192.168/16, 169.254/16, fc00::/7, fe80::/10) or this machine.</summary>
         internal static bool IsPrivateOrLocal(IPAddress ip)
         {
-            if (IPAddress.IsLoopback(ip) || ip.Equals(IPAddress.Any) || ip.Equals(IPAddress.IPv6Any) || OwnAddresses.Value.Contains(ip))
+            if (IsOwnAddress(ip))
                 return true;
             byte[] b = ip.GetAddressBytes();
             if (ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
