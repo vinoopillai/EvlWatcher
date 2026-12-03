@@ -154,6 +154,23 @@ namespace EvlWatcher.Tests.Integration
         }
 
         [TestMethod]
+        public void ReloadWithoutBanlistKeepsDetails()
+        {
+            WriteConfig(new XElement("x", new XElement("Banlist", "1.1.1.1;"),
+                new XElement("BanDetails",
+                    new XElement("Ban", new XAttribute("Address", "1.1.1.1"), new XAttribute("Strikes", "2"), new XAttribute("Rule", "R")))));
+            var config = Loaded();
+            Assert.AreEqual(1, config.PermanentBanDetails.Count);
+
+            WriteConfig(new XElement("x"));
+            config.Load();
+
+            Assert.AreEqual(1, config.BlacklistAddresses.Count());
+            Assert.AreEqual(1, config.PermanentBanDetails.Count);
+            Assert.AreEqual("R", config.PermanentBanDetails[0].Rules);
+        }
+
+        [TestMethod]
         public void OlderLayoutUntouched()
         {
             WriteConfig(new XElement("x", new XElement("Banlist", "1.1.1.1;")));

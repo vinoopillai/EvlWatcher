@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics.Eventing.Reader;
-using System.Globalization;
 using System.Net;
 using EvlWatcher.DTOs;
 using EvlWatcher.Logging;
@@ -35,11 +34,10 @@ namespace EvlWatcher.Tasks
 
         #region Public Methods
 
-        public static string BuildQuery(TimeSpan lookback)
+        /// <summary>Filters only on event id and logon type; the time cut-off is applied while reading (the event log has no time index).</summary>
+        public static string BuildQuery()
         {
-            return "*[System[EventID=4624 and TimeCreated[timediff(@SystemTime) <= "
-                + ((long)lookback.TotalMilliseconds).ToString(CultureInfo.InvariantCulture)
-                + "]] and EventData[Data[@Name='LogonType']='10' or Data[@Name='LogonType']='7']]";
+            return "*[System[EventID=4624] and EventData[Data[@Name='LogonType']='10' or Data[@Name='LogonType']='7']]";
         }
 
         /// <summary>Latest successful logon time per address; empty (with one warning per instance) when the Security log cannot be read.</summary>
@@ -47,7 +45,7 @@ namespace EvlWatcher.Tasks
         {
             try
             {
-                return SuccessfulLogonParser.Collect(_readSecurityLog(BuildQuery(Lookback)));
+                return SuccessfulLogonParser.Collect(TakeWithinLookback(_readSecurityLog(BuildQuery())));
             }
             catch (Exception e) when (e is EventLogNotFoundException || e is UnauthorizedAccessException || e is EventLogException)
             {
@@ -63,6 +61,18 @@ namespace EvlWatcher.Tasks
         #endregion
 
         #region Private Methods
+
+        /// <summary>The source yields newest first: stop at the first event older than the lookback so the rest of the log is never read.</summary>
+        private static IEnumerable<ExtractedEventRecord> TakeWithinLookback(IEnumerable<ExtractedEventRecord> events)
+        {
+            DateTime cutoff = DateTime.Now - Lookback;
+            foreach (ExtractedEventRecord record in events)
+            {
+                if (record.TimeCreated < cutoff)
+                    yield break;
+                yield return record;
+            }
+        }
 
         private static IEnumerable<ExtractedEventRecord> ReadFromEventLog(string query)
         {

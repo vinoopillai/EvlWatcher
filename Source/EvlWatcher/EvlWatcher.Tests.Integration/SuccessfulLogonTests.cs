@@ -64,7 +64,7 @@ namespace EvlWatcher.Tests.Integration
             Assert.IsFalse(SuccessfulLogonParser.TryGetAddress(LogonSamples.Logon4624("-", 10), out _));
             Assert.IsFalse(SuccessfulLogonParser.TryGetAddress(LogonSamples.Logon4624("127.0.0.1", 10), out _));
             Assert.IsFalse(SuccessfulLogonParser.TryGetAddress(LogonSamples.Logon4624("::1", 10), out _));
-            Assert.IsTrue(SuccessfulLogonParser.TryGetAddress(LogonSamples.Logon4624("192.168.1.20", 10), out _));
+            Assert.IsTrue(SuccessfulLogonParser.TryGetAddress(LogonSamples.Logon4624("10.255.255.20", 10), out _));
         }
 
         [TestMethod]
@@ -96,11 +96,29 @@ namespace EvlWatcher.Tests.Integration
         }
 
         [TestMethod]
-        public void BuildQueryFor24Hours()
+        public void BuildQueryFiltersEventAndLogonType()
         {
             Assert.AreEqual(
-                "*[System[EventID=4624 and TimeCreated[timediff(@SystemTime) <= 86400000]] and EventData[Data[@Name='LogonType']='10' or Data[@Name='LogonType']='7']]",
-                SuccessfulLogonReader.BuildQuery(TimeSpan.FromHours(24)));
+                "*[System[EventID=4624] and EventData[Data[@Name='LogonType']='10' or Data[@Name='LogonType']='7']]",
+                SuccessfulLogonReader.BuildQuery());
+        }
+
+        [TestMethod]
+        public void ReaderStopsAtFirstEventOlderThanLookback()
+        {
+            var logger = new TestLogger();
+            var reader = new SuccessfulLogonReader(logger, q => RecentThenOldThenThrow());
+            Dictionary<IPAddress, DateTime> r = reader.Read();
+            Assert.AreEqual(1, r.Count);
+            Assert.IsTrue(r.ContainsKey(IPAddress.Parse(Ip)));
+            Assert.AreEqual(0, logger.Messages.Count);
+        }
+
+        private static IEnumerable<ExtractedEventRecord> RecentThenOldThenThrow()
+        {
+            yield return new ExtractedEventRecord { TimeCreated = DateTime.Now.AddMinutes(-5), Xml = LogonSamples.Logon4624(Ip, 10) };
+            yield return new ExtractedEventRecord { TimeCreated = DateTime.Now.AddHours(-25), Xml = LogonSamples.Logon4624("203.0.113.9", 7) };
+            throw new UnauthorizedAccessException();
         }
 
         [TestMethod]
@@ -142,7 +160,7 @@ namespace EvlWatcher.Tests.Integration
                 };
             });
             Assert.AreEqual(2, reader.Read().Count);
-            Assert.AreEqual(SuccessfulLogonReader.BuildQuery(SuccessfulLogonReader.Lookback), usedQuery);
+            Assert.AreEqual(SuccessfulLogonReader.BuildQuery(), usedQuery);
         }
     }
 }

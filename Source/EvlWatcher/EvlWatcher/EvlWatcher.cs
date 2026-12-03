@@ -320,8 +320,14 @@ namespace EvlWatcher
             var currentByAddress = current.ToDictionary(b => b.Address);
             var result = new List<BanInfo>();
             //whitelisted addresses are never banned, same as in the rule poll
-            foreach (IPAddress address in addresses.Distinct().Where(a => !IsWhiteListed(a)))
+            foreach (IPAddress address in addresses.Distinct())
             {
+                if (IsWhiteListed(address))
+                {
+                    _logger.Dump($"Not banning {address} permanently: it is whitelisted", SeverityLevel.Info);
+                    continue;
+                }
+
                 currentByAddress.TryGetValue(address, out BanInfo known);
                 if (known == null)
                 {
@@ -678,6 +684,8 @@ namespace EvlWatcher
             return regex.IsMatch(s);
         }
 
+        private DateTime? _logonReadFailureLoggedAt;
+
         /// <summary>
         /// Reads the recent successful logons once and hands the same map to every active rule that skips logged-in addresses.
         /// The Security log is not queried when no rule needs it. A failing read counts as "no logons" for this scan.
@@ -698,7 +706,12 @@ namespace EvlWatcher
             }
             catch (Exception e)
             {
-                _logger.Dump(e);
+                //full exception once per reader, then at most hourly, so a persistent failure does not flood the log every cycle
+                if (!_logonReadFailureLoggedAt.HasValue || DateTime.Now - _logonReadFailureLoggedAt.Value >= TimeSpan.FromHours(1))
+                {
+                    _logonReadFailureLoggedAt = DateTime.Now;
+                    _logger.Dump(e);
+                }
                 logons = new Dictionary<IPAddress, DateTime>();
             }
 
@@ -758,6 +771,7 @@ namespace EvlWatcher
                     }
 
                     var logonReader = new SuccessfulLogonReader(_logger);
+                    _logonReadFailureLoggedAt = null;
 
                     var eventTypesToMaxAge = new Dictionary<string, int>();
                     var eventTypesToNewEvents = new Dictionary<string, List<ExtractedEventRecord>>();
@@ -789,8 +803,6 @@ namespace EvlWatcher
                         {
                             eventTypesToNewEvents.Clear();
                             eventTypesToTimeFramedEvents.Clear();
-
-                            UpdateSuccessfulLogons(logonReader);
 
                             //first read all relevant events (events that are required by any of the tasks)
                             foreach (string requiredEventType in requiredEventTypesToLogTasks.Keys.ToList())
@@ -857,6 +869,9 @@ namespace EvlWatcher
                             }
 
                             _logger.Dump($"Scanning finished in {DateTime.Now.Subtract(scanStart).TotalMilliseconds}[ms] ", SeverityLevel.Debug);
+
+                            //all event logs are read now: read the successful logons last so a 4624 written in between is not missed (outside any lock)
+                            UpdateSuccessfulLogons(logonReader);
 
                             //then supply the events to the requesting tasks
                             foreach (string key in requiredEventTypesToLogTasks.Keys)

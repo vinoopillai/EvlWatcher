@@ -75,7 +75,15 @@ namespace EvlWatcher.Config
 
         public IQueryable<string> WhitelistPatterns => _whiteListPatterns.AsQueryable();
 
-        public IQueryable<IPAddress> BlacklistAddresses => _blacklistAddresses.AsQueryable();
+        public IQueryable<IPAddress> BlacklistAddresses
+        {
+            get
+            {
+                //snapshot: callers enumerate it outside this lock while the scan thread may add bans
+                lock (_syncObject)
+                    return _blacklistAddresses.ToList().AsQueryable();
+            }
+        }
 
         public IQueryable<IPersistentTaskConfiguration> TaskConfigurations
         {
@@ -512,7 +520,6 @@ namespace EvlWatcher.Config
                         EventLogInterval = checkInterval.Value;
                         _logger.Dump($"Check interval is set to : {EventLogInterval} s", SeverityLevel.Verbose);
                     }
-
                     if (newBlacklist != null)
                     {
                         //replace, do not append: a reload would otherwise duplicate the entries
@@ -522,11 +529,15 @@ namespace EvlWatcher.Config
                         _logger.Dump($"Loaded permabanlist: {banlist.Value}", SeverityLevel.Verbose);
                     }
 
-                    _banDetails.Clear();
-                    var knownAddresses = new HashSet<string>(_blacklistAddresses.Select(ip => ip.ToString()));
-                    foreach (var kv in newBanDetails)
-                        if (knownAddresses.Contains(kv.Key))
-                            _banDetails[kv.Key] = kv.Value;
+                    //a missing <Banlist> keeps the old blacklist, so it keeps its details too
+                    if (newBlacklist != null)
+                    {
+                        _banDetails.Clear();
+                        var knownAddresses = new HashSet<string>(_blacklistAddresses.Select(ip => ip.ToString()));
+                        foreach (var kv in newBanDetails)
+                            if (knownAddresses.Contains(kv.Key))
+                                _banDetails[kv.Key] = kv.Value;
+                    }
 
                     if (newWhitelist != null)
                     {

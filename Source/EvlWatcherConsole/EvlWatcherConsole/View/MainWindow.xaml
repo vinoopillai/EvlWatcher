@@ -209,11 +209,11 @@
                                               AutomationProperties.Name="Permanently banned IPs">
                                         <ListView.View>
                                             <GridView>
-                                                <GridViewColumn Header="Address" Width="120" DisplayMemberBinding="{Binding Address}" />
+                                                <GridViewColumn Header="Address" Width="140" DisplayMemberBinding="{Binding Address}" />
                                                 <GridViewColumn Header="Banned at" Width="130" DisplayMemberBinding="{Binding BannedSinceText}" />
                                                 <GridViewColumn Header="Strikes" Width="70" DisplayMemberBinding="{Binding StrikesText}" />
                                                 <GridViewColumn Header="Attempts" Width="80" DisplayMemberBinding="{Binding AttemptsText}" />
-                                                <GridViewColumn Header="Rule" Width="110" DisplayMemberBinding="{Binding RulesText}" />
+                                                <GridViewColumn Header="Rule" Width="90" DisplayMemberBinding="{Binding RulesText}" />
                                                 <GridViewColumn Header="Actions" Width="84">
                                                     <GridViewColumn.CellTemplate>
                                                         <DataTemplate>
@@ -269,7 +269,7 @@
                                 <TextBlock Grid.Row="1" Style="{StaticResource HintTextStyle}" Margin="0,4,0,8"
                                            Text="Matching IPs are never banned. Wildcards allowed, e.g. 192.168.*" />
                                 <Grid Grid.Row="2">
-                                    <ListView x:Name="WhiteList" ItemContainerStyle="{StaticResource GridViewRowItemStyle}" ScrollViewer.HorizontalScrollBarVisibility="Auto" SelectionMode="Single"
+                                    <ListView x:Name="WhiteList" ItemContainerStyle="{StaticResource GridViewRowItemStyle}" ScrollViewer.HorizontalScrollBarVisibility="Auto" SelectionMode="Extended"
                                               IsEnabled="{Binding IsServiceResponding}" ItemsSource="{Binding WhiteListedPatterns}" KeyDown="ListViewKeyDown"
                                               AutomationProperties.Name="Whitelisted IP patterns">
                                         <ListView.View>

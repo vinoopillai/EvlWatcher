@@ -1,6 +1,7 @@
 ### 2026-12 release of v3.5.0
-- fix: RDP users who are logged in are no longer banned. Failed logon events from a user who just logged on successfully (RDP logon type 7 or 10, last 24 hours)
-  no longer count towards a ban. New rule option "skip addresses that are logged in" on the Rules tab. It is on for the two RdpCore131 rules.
+- fix: RDP users who are logged in are no longer banned. Connections counted by the RdpCore131 rules from an address that logged in over Remote Desktop (logon type 7 or 10) in the last 24 hours no longer count towards a ban.
+  Failed-logon rules (4625, SQL, SMB, ...) are unchanged. New rule option "Don't count addresses that logged in successfully in the last 24 hours (Remote Desktop logins only)" on the Rules tab. It is on for the two RdpCore131 rules.
+- known limits of the logged-in check: (a) a session that stays connected for more than 24 hours without a new logon, and whose reconnects fail, can still be counted; (b) five or more connections before the first successful logon (e.g. mistyped passwords) still ban; (c) strikes do not expire, so such rare bans can still add up to a permanent ban - check the permanent list.
 - existing installs get this for the RdpCore131 rules automatically: the setting defaults to on for them when config.xml doesn't mention it. Other rules stay as they were.
 - please check the permanent ban list for addresses of your own users that the old behaviour banned, and unban them.
 - Bans & Whitelist tab: bans now show details (rule, time, strike) and each row has its own buttons. Temporary bans are on top, permanent bans and the whitelist side by side below.
