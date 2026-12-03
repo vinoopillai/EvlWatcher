@@ -35,6 +35,7 @@ namespace EvlWatcherConsole.ViewModel
         private bool _onlyNewEvents;
         private string _saveError;
         private bool _restrictCountries;
+        private bool _skipLoggedIn;
         private string _allowedCountriesText = "";
         private bool _countryDataUnavailable;
 
@@ -88,6 +89,7 @@ namespace EvlWatcherConsole.ViewModel
                 MissingEventLogs = new List<string>(r.MissingEventLogs ?? new List<string>()),
                 Regex = r.Regex,
                 AllowedCountries = new List<string>(r.AllowedCountries ?? new List<string>()),
+                SkipLoggedInAddresses = r.SkipLoggedInAddresses,
             };
         }
 
@@ -123,6 +125,7 @@ namespace EvlWatcherConsole.ViewModel
             _onlyNewEvents = r.OnlyNewEvents;
             _restrictCountries = (r.AllowedCountries ?? new List<string>()).Count > 0;
             _allowedCountriesText = string.Join(", ", r.AllowedCountries ?? new List<string>());
+            _skipLoggedIn = r.SkipLoggedInAddresses ?? false;
             _saveError = null;
         }
 
@@ -181,6 +184,7 @@ namespace EvlWatcherConsole.ViewModel
                 Regex = _regex,
                 OnlyNewEvents = _onlyNewEvents,
                 AllowedCountries = _restrictCountries ? CountryCodes.Parse(_allowedCountriesText) : new List<string>(),
+                SkipLoggedInAddresses = _skipLoggedIn,
             };
         }
 
@@ -230,7 +234,7 @@ namespace EvlWatcherConsole.ViewModel
                 nameof(WindowMinutesText), nameof(BanMinutesText), nameof(PermanentAfterText), nameof(NeverPermanent),
                 nameof(EventLogsText), nameof(BoostersText), nameof(Regex), nameof(OnlyNewEvents),
                 nameof(IsDirty), nameof(FieldError), nameof(SaveError), nameof(IsNameEditable), nameof(IsDimmed),
-                nameof(Subtitle), nameof(RestrictCountries), nameof(AllowedCountriesText), nameof(CountryNamesText), nameof(CountryError) })
+                nameof(Subtitle), nameof(RestrictCountries), nameof(AllowedCountriesText), nameof(CountryNamesText), nameof(CountryError), nameof(SkipLoggedInAddresses), nameof(ShowSkipLoggedInOption) })
                 Notify(p);
             Dirtied?.Invoke();
         }
@@ -383,10 +387,25 @@ namespace EvlWatcherConsole.ViewModel
                     || _boostersText != Join(o.RegexBoosters)
                     || _regex != o.Regex
                     || _onlyNewEvents != o.OnlyNewEvents
+                    || _skipLoggedIn != (o.SkipLoggedInAddresses ?? false)
                     || _restrictCountries != ((o.AllowedCountries ?? new List<string>()).Count > 0)
                     || (_restrictCountries && string.Join(",", CountryCodes.Parse(_allowedCountriesText)) != string.Join(",", o.AllowedCountries ?? new List<string>()));
             }
         }
+
+        #region skip logged-in option
+
+        /// <summary>The wizard (a new rule) doesn't offer the option; it's available once the rule exists.</summary>
+        public bool ShowSkipLoggedInOption { get { return !_isNew; } }
+
+        /// <summary>"Don't count addresses that logged in successfully in the last 24 hours" ticked.</summary>
+        public bool SkipLoggedInAddresses
+        {
+            get { return _skipLoggedIn; }
+            set { if (_skipLoggedIn != value) { _skipLoggedIn = value; Changed(nameof(SkipLoggedInAddresses)); } }
+        }
+
+        #endregion
 
         #region country option
 
@@ -489,7 +508,8 @@ namespace EvlWatcherConsole.ViewModel
                 && o.PermaBanCount == r.PermaBanCount && o.OnlyNewEvents == r.OnlyNewEvents && o.Regex == r.Regex
                 && Join(o.EventPath) == Join(r.EventPath) && Join(o.RegexBoosters) == Join(r.RegexBoosters)
                 && Join(o.MissingEventLogs) == Join(r.MissingEventLogs)
-                && Join(o.AllowedCountries) == Join(r.AllowedCountries);
+                && Join(o.AllowedCountries) == Join(r.AllowedCountries)
+                && (o.SkipLoggedInAddresses ?? false) == (r.SkipLoggedInAddresses ?? false);
         }
 
         #endregion
