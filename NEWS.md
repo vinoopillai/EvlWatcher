@@ -1,5 +1,8 @@
 ## NEWS 
 
+### 2026-12-03 preparing the release of v3.5.1
+- Bans & Whitelist tab: the row buttons that lift or remove an entry show a trash-can icon instead of an X
+
 ### 2026-12-03 preparing the release of v3.5.0
 - RDP users who are logged in are no longer banned: connections counted by the RdpCore131 rules from an address that logged in over Remote Desktop in the last 24 hours no longer count (new per-rule option "Don't count addresses that logged in successfully in the last 24 hours"); failed-logon rules are unchanged
 - Bans & Whitelist tab shows ban details and has buttons on each row; console and service must both be 3.5

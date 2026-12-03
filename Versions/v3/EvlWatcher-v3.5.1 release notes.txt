@@ -1,0 +1,5 @@
+### 2026-12 release of v3.5.1
+- Bans & Whitelist tab: the row buttons that lift a temporary ban, remove a permanent ban or remove a whitelist entry now show a trash-can icon instead of an X.
+- console and service must both be 3.5.x (as in v3.5.0).
+- installer unsigned
+- everything else as in v3.5.0 (logged-in RDP users no longer banned, ban details, row buttons) - see its release notes for the known limits.
