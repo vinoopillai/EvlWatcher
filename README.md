@@ -26,7 +26,7 @@ See [NEWS.md](NEWS.md) and the release notes in [Versions/v3](Versions/v3) for t
 
 ## Download
 
-You can download it [here](https://github.com/vinoopillai/EvlWatcher/raw/master/Versions/v3/EvlWatcher-v3.5.2-setup.exe) ( v3.5.2 - December 2026 ) . The installer is unsigned, so Windows SmartScreen may ask you to confirm before it runs.
+You can download it [here](https://github.com/vinoopillai/EvlWatcher/raw/master/Versions/v3/EvlWatcher-v3.5.3-setup.exe) ( v3.5.3 - December 2026 ) . The installer is unsigned, so Windows SmartScreen may ask you to confirm before it runs.
 
 Requirements: Windows 8.1 / Server 2012 or later with .NET Framework 4.7.2 (built into Windows 10 1803+, 11 and Server 2019+), with Desktop Experience for the console.
 

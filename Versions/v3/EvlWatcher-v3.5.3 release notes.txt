@@ -1,0 +1,8 @@
+### 2026-12 release of v3.5.3
+- Bans & Whitelist tab: the ban list's columns now fit the window. In v3.5.2 the row buttons could be hidden behind a horizontal scroll bar at the default window size.
+- The row buttons now come before the rule name, so they stay visible even when the window is made narrow. The rule column takes the remaining width; long rule names end in "…" and show the full name when you point at them.
+- The whitelist's Actions header and "unknown" in the Strikes column are no longer cut off.
+- The console window now opens 1280 wide (it was 1040) so every column fits; on a smaller screen it opens as wide as the screen allows.
+- console and service must both be 3.5.x (as in v3.5.0).
+- installer unsigned
+- everything else as in v3.5.2 - see the v3.5.0 release notes for the known limits.

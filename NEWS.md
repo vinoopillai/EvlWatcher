@@ -1,5 +1,8 @@
 ## NEWS 
 
+### 2026-12-13 preparing the release of v3.5.3
+- Bans & Whitelist tab: the ban list's columns fit the window, the row buttons come before the rule name and stay visible, and long rule names are shortened with the full name as a tooltip; the console window opens 1280 wide (smaller on small screens)
+
 ### 2026-12-13 preparing the release of v3.5.2
 - Bans & Whitelist tab: temporary and permanent bans are shown in one list with a Type column, next to a full-height whitelist
 
