@@ -94,6 +94,43 @@ namespace EvlWatcherConsole.Tests
         }
 
         [TestMethod]
+        public void PermanentRowsSayNeverAndShowTheirType()
+        {
+            var until = DateTime.UtcNow.AddHours(1);
+            var permanent = BannedAddressRow.FromDto(new BannedAddressDTO { Address = "203.0.113.7", BannedUntil = until }, true);
+            var temporary = BannedAddressRow.FromDto(new BannedAddressDTO { Address = "203.0.113.8" }, false);
+
+            Assert.AreEqual("Never", permanent.BannedUntilText);
+            Assert.AreEqual("Permanent", permanent.KindText);
+            Assert.AreEqual("Temporary", temporary.KindText);
+        }
+
+        [TestMethod]
+        public void MergeKeepsInstancesAndSourceOrder()
+        {
+            var t1 = Row("203.0.113.1", 1);
+            var t2 = Row("203.0.113.2", 1);
+            var p1 = BannedAddressRow.FromDto(new BannedAddressDTO { Address = "203.0.113.9" }, true);
+            var target = new ObservableCollection<BannedAddressRow>();
+
+            BannedAddressRow.Merge(target, new[] { t1 }, new[] { p1 });
+            CollectionAssert.AreEqual(new[] { t1, p1 }, target);
+
+            // a new temporary ban goes before the permanent ones; a lifted one disappears
+            BannedAddressRow.Merge(target, new[] { t2 }, new[] { p1 });
+            CollectionAssert.AreEqual(new[] { t2, p1 }, target);
+            Assert.AreSame(p1, target[1]);
+
+            // the same address may be both temporarily and permanently banned for a moment: both rows stay
+            var p2 = BannedAddressRow.FromDto(new BannedAddressDTO { Address = "203.0.113.2" }, true);
+            BannedAddressRow.Merge(target, new[] { t2 }, new[] { p1, p2 });
+            CollectionAssert.AreEqual(new[] { t2, p1, p2 }, target);
+
+            BannedAddressRow.Merge(target, new BannedAddressRow[0], new BannedAddressRow[0]);
+            Assert.AreEqual(0, target.Count);
+        }
+
+        [TestMethod]
         public void RowToStringIsAddress()
         {
             Assert.AreEqual("203.0.113.7", Row("203.0.113.7", null).ToString());

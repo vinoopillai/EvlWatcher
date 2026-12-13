@@ -59,7 +59,7 @@ namespace EvlWatcherConsole.ViewModel
         public MainWindowViewModel()
         {
             TemporarilyBannedIPs.CollectionChanged += TemporarilyBannedIPs_CollectionChanged;
-            IpSearch = new IpListSearch(TemporarilyBannedIPs, PermanentlyBannedIPs, WhiteListedPatterns);
+            IpSearch = new IpListSearch(BannedIPs, WhiteListedPatterns);
             _model = new EvlWatcherModel();
             _ruleClient = _model;
             Actions = new BanListActions(_model, () => IsServiceResponding);
@@ -238,6 +238,7 @@ namespace EvlWatcherConsole.ViewModel
             {
                 BannedAddressRow.Sync(TemporarilyBannedIPs, temporary);
                 BannedAddressRow.Sync(PermanentlyBannedIPs, permanent);
+                BannedAddressRow.Merge(BannedIPs, TemporarilyBannedIPs, PermanentlyBannedIPs);
             }));
         }
 
@@ -572,6 +573,9 @@ namespace EvlWatcherConsole.ViewModel
 
         public ObservableCollection<BannedAddressRow> TemporarilyBannedIPs { get; } = new ObservableCollection<BannedAddressRow>();
         public ObservableCollection<BannedAddressRow> PermanentlyBannedIPs { get; } = new ObservableCollection<BannedAddressRow>();
+
+        /// <summary>Temporary bans, then permanent bans: the same row instances, shown in one grid.</summary>
+        public ObservableCollection<BannedAddressRow> BannedIPs { get; } = new ObservableCollection<BannedAddressRow>();
         public ObservableCollection<string> WhiteListedPatterns { get; } = new ObservableCollection<string>();
 
         /// <summary>The row buttons of the ban lists and the whitelist.</summary>
