@@ -184,7 +184,7 @@ namespace EvlWatcherConsole.Tests
         public void BanListsUseGridViewRowStyle()
         {
             string xaml = File.ReadAllText(Path.Combine(XamlDir, "View", "MainWindow.xaml"));
-            foreach (string name in new[] { "TemporaryList", "PermanentList", "WhiteList" })
+            foreach (string name in new[] { "BanList", "WhiteList" })
                 StringAssert.Matches(xaml, new Regex(@"x:Name=""" + name + @"""\s+ItemContainerStyle=""\{StaticResource GridViewRowItemStyle\}"""));
         }
         [TestMethod]

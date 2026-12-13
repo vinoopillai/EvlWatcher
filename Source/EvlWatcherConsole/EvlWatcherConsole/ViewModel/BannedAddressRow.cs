@@ -17,6 +17,7 @@ namespace EvlWatcherConsole.ViewModel
         private const string TimePattern = "HH:mm";
         private const string Dash = "–";
         private const string Unknown = "unknown";
+        private const string Never = "Never";
 
         private DateTime? _bannedSince;
         private DateTime? _bannedUntil;
@@ -58,7 +59,11 @@ namespace EvlWatcherConsole.ViewModel
             ? _bannedSince.Value.ToString(DateTimePattern, CultureInfo.InvariantCulture)
             : Missing;
 
-        public string BannedUntilText => FormatUntil(_bannedUntil, DateTime.Now);
+        /// <summary>"Temporary" or "Permanent", for the merged ban list.</summary>
+        public string KindText => IsPermanent ? "Permanent" : "Temporary";
+
+        /// <summary>"Never" for a permanent ban, otherwise the end of the temporary ban.</summary>
+        public string BannedUntilText => IsPermanent ? Never : FormatUntil(_bannedUntil, DateTime.Now);
 
         public string StrikesText => _strikes.HasValue ? _strikes.Value.ToString(CultureInfo.InvariantCulture) : Missing;
 
@@ -115,6 +120,34 @@ namespace EvlWatcherConsole.ViewModel
             foreach (BannedAddressRow row in fresh)
                 if (existing.Add(row.Address))
                     target.Add(row);
+        }
+
+        /// <summary>
+        /// Makes <paramref name="target"/> hold exactly the rows of <paramref name="sources"/>, in that order, using the
+        /// same instances (so selection survives): rows that are gone are removed, others moved or inserted in place.
+        /// </summary>
+        public static void Merge(ObservableCollection<BannedAddressRow> target, params IEnumerable<BannedAddressRow>[] sources)
+        {
+            var wanted = new List<BannedAddressRow>();
+            foreach (IEnumerable<BannedAddressRow> source in sources)
+                wanted.AddRange(source);
+            var wantedSet = new HashSet<BannedAddressRow>(wanted);
+
+            for (int i = target.Count - 1; i >= 0; i--)
+                if (!wantedSet.Contains(target[i]))
+                    target.RemoveAt(i);
+
+            for (int i = 0; i < wanted.Count; i++)
+            {
+                BannedAddressRow row = wanted[i];
+                if (i < target.Count && ReferenceEquals(target[i], row))
+                    continue;
+                int current = target.IndexOf(row);
+                if (current >= 0)
+                    target.Move(current, i);
+                else
+                    target.Insert(i, row);
+            }
         }
 
         public override string ToString() => Address.ToString();

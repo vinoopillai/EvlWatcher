@@ -42,6 +42,23 @@ namespace EvlWatcherConsole.Tests
         }
 
         [TestMethod]
+        public void FiltersBanRowsByType()
+        {
+            var rows = new ObservableCollection<BannedAddressRow>
+            {
+                BannedAddressRow.FromDto(new BannedAddressDTO { Address = "203.0.113.7" }, false),
+                BannedAddressRow.FromDto(new BannedAddressDTO { Address = "198.51.100.4" }, true)
+            };
+            var search = new IpListSearch(rows);
+
+            search.Text = "perm";
+            CollectionAssert.AreEqual(new object[] { rows[1] }, Visible(rows));
+
+            search.Text = "temporary";
+            CollectionAssert.AreEqual(new object[] { rows[0] }, Visible(rows));
+        }
+
+        [TestMethod]
         public void EmptySearchShowsEverything()
         {
             Assert.IsTrue(IpListSearch.Matches(IPAddress.Parse("203.0.113.7"), ""));

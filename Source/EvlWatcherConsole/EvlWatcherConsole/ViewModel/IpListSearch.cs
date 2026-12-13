@@ -10,8 +10,8 @@ using EvlWatcherConsole.MVVMBase;
 namespace EvlWatcherConsole.ViewModel
 {
     /// <summary>
-    /// One search box for the Bans &amp; Whitelist tab: filters the temporary, permanent and whitelist lists
-    /// (their default views) to entries that contain the typed text. Commands still act on the full lists.
+    /// One search box for the Bans &amp; Whitelist tab: filters the ban list and the whitelist (their default views)
+    /// to entries whose address, rule or ban type contains the typed text. Commands still act on the full lists.
     /// </summary>
     public sealed class IpListSearch : GuiObject
     {
@@ -85,7 +85,9 @@ namespace EvlWatcherConsole.ViewModel
                 return true;
             if ((item?.ToString() ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)
                 return true;
-            return item is BannedAddressRow row && (row.Rules ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0;
+            return item is BannedAddressRow row
+                && ((row.Rules ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0
+                    || row.KindText.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0);
         }
 
         #endregion
