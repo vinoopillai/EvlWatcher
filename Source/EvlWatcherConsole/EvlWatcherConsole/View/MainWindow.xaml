@@ -4,7 +4,7 @@
         xmlns:vm="clr-namespace:EvlWatcherConsole.ViewModel"
         xmlns:view="clr-namespace:EvlWatcherConsole.View"
         Title="EvlWatcher v3.5.2 Console"
-        Height="720" Width="1040" MinHeight="600" MinWidth="880"
+        Height="720" Width="1280" MinHeight="600" MinWidth="880"
         Icon="pack://application:,,,/Resources/EvlWatcher.ico"
         Background="{DynamicResource WindowBackgroundBrush}" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
         FontFamily="{StaticResource ContentFontFamily}" FontSize="14" UseLayoutRounding="True">
@@ -110,7 +110,7 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" MinWidth="480" />
                         <ColumnDefinition Width="12" />
-                        <ColumnDefinition Width="300" MinWidth="240" />
+                        <ColumnDefinition Width="260" MinWidth="220" />
                     </Grid.ColumnDefinitions>
 
                     <!-- Bans: temporary and permanent in one list -->
@@ -134,19 +134,19 @@
                             <TextBlock Grid.Row="1" Style="{StaticResource HintTextStyle}" Margin="0,4,0,8" TextWrapping="Wrap"
                                        Text="Temporary bans lift automatically when the rule's lock time runs out. Permanent bans never do and are stored in config.xml." />
                             <Grid Grid.Row="2">
+                                <!-- Actions come before Rule so the row buttons stay visible; Rule fills the rest (FillColumnOnResize) -->
                                 <ListView x:Name="BanList" ItemContainerStyle="{StaticResource GridViewRowItemStyle}" ScrollViewer.HorizontalScrollBarVisibility="Auto" IsEnabled="{Binding IsServiceResponding}"
-                                          ItemsSource="{Binding BannedIPs}" KeyDown="ListViewKeyDown"
+                                          ItemsSource="{Binding BannedIPs}" KeyDown="ListViewKeyDown" SizeChanged="FillColumnOnResize"
                                           AutomationProperties.Name="Banned IPs">
                                     <ListView.View>
                                         <GridView>
-                                            <GridViewColumn Header="Address" Width="130" DisplayMemberBinding="{Binding Address}" />
-                                            <GridViewColumn Header="Type" Width="90" DisplayMemberBinding="{Binding KindText}" />
-                                            <GridViewColumn Header="Banned at" Width="130" DisplayMemberBinding="{Binding BannedSinceText}" />
-                                            <GridViewColumn Header="Until" Width="130" DisplayMemberBinding="{Binding BannedUntilText}" />
-                                            <GridViewColumn Header="Strikes" Width="64" DisplayMemberBinding="{Binding StrikesText}" />
+                                            <GridViewColumn Header="Address" Width="124" DisplayMemberBinding="{Binding Address}" />
+                                            <GridViewColumn Header="Type" Width="84" DisplayMemberBinding="{Binding KindText}" />
+                                            <GridViewColumn Header="Banned at" Width="124" DisplayMemberBinding="{Binding BannedSinceText}" />
+                                            <GridViewColumn Header="Until" Width="124" DisplayMemberBinding="{Binding BannedUntilText}" />
+                                            <GridViewColumn Header="Strikes" Width="74" DisplayMemberBinding="{Binding StrikesText}" />
                                             <GridViewColumn Header="Attempts" Width="76" DisplayMemberBinding="{Binding AttemptsText}" />
-                                            <GridViewColumn Header="Rule" Width="160" DisplayMemberBinding="{Binding RulesText}" />
-                                            <GridViewColumn Header="Actions" Width="120">
+                                            <GridViewColumn Header="Actions" Width="118">
                                                 <GridViewColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <Grid>
@@ -204,6 +204,13 @@
                                                     </DataTemplate>
                                                 </GridViewColumn.CellTemplate>
                                             </GridViewColumn>
+                                            <GridViewColumn x:Name="RuleColumn" Header="Rule" Width="160">
+                                                <GridViewColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding RulesText}" ToolTip="{Binding RulesText}" TextTrimming="CharacterEllipsis" />
+                                                    </DataTemplate>
+                                                </GridViewColumn.CellTemplate>
+                                            </GridViewColumn>
                                         </GridView>
                                     </ListView.View>
                                 </ListView>
@@ -248,11 +255,12 @@
                             <Grid Grid.Row="2">
                                 <ListView x:Name="WhiteList" ItemContainerStyle="{StaticResource GridViewRowItemStyle}" ScrollViewer.HorizontalScrollBarVisibility="Auto" SelectionMode="Extended"
                                           IsEnabled="{Binding IsServiceResponding}" ItemsSource="{Binding WhiteListedPatterns}" KeyDown="ListViewKeyDown"
-                                          AutomationProperties.Name="Whitelisted IP patterns">
+                                          SizeChanged="FillColumnOnResize" AutomationProperties.Name="Whitelisted IP patterns">
+                                    <!-- Pattern fills the width the Actions column leaves (FillColumnOnResize) -->
                                     <ListView.View>
                                         <GridView>
-                                            <GridViewColumn Header="Pattern" Width="200" DisplayMemberBinding="{Binding}" />
-                                            <GridViewColumn Header="Actions" Width="48">
+                                            <GridViewColumn x:Name="PatternColumn" Header="Pattern" Width="160" DisplayMemberBinding="{Binding}" />
+                                            <GridViewColumn Header="Actions" Width="76">
                                                 <GridViewColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <Button Style="{StaticResource RowIconButtonStyle}" Tag="{StaticResource DeleteIcon}"
