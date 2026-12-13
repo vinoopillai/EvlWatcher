@@ -1,5 +1,8 @@
 ## NEWS 
 
+### 2026-12-13 preparing the release of v3.5.2
+- Bans & Whitelist tab: temporary and permanent bans are shown in one list with a Type column, next to a full-height whitelist
+
 ### 2026-12-03 preparing the release of v3.5.1
 - Bans & Whitelist tab: the row buttons that lift or remove an entry show a trash-can icon instead of an X
 

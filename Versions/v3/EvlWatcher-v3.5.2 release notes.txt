@@ -1,0 +1,8 @@
+### 2026-12 release of v3.5.2
+- Bans & Whitelist tab: temporary and permanent bans are now in one list. A Type column says which is which, and "Until" shows "Never" for permanent bans. Each row has the buttons for its type (temporary: lift, ban permanently, whitelist; permanent: remove, whitelist).
+- The whitelist now runs the full height of the tab, beside the ban list.
+- The search box also matches the ban type: type "perm" or "temp" to show only one kind.
+- "Ban all permanently" and the box to add a permanent ban are now under the ban list.
+- console and service must both be 3.5.x (as in v3.5.0).
+- installer unsigned
+- everything else as in v3.5.1 - see the v3.5.0 release notes for the known limits.
